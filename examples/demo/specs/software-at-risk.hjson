@@ -1,9 +1,12 @@
 // Demo spec 1 (Vega-Lite): which software affects the most applications.
 // Declared as Vega-Lite v4 so the same spec works on OSD 1.x (Vega-Lite 4) and 3.x (Vega-Lite 5).
 //
-// The second layer draws a baseline at zero from its own one-row data set. That also
-// guarantees the x axis always has a real range, so an empty query result does not
-// cause an "Infinite extent" error (the harness's "empty" edge case found that bug).
+// The second layer draws a baseline at zero from its own one-row data set, which keeps
+// the x axis valid when the query returns nothing (without it, Vega-Lite 4 draws NaN
+// positions - the harness's "empty" edge case found that bug).
+// Vega-Lite still logs "Infinite extent" for an empty result; that cannot be avoided in
+// Vega-Lite, so harness.config.json accepts it for this spec. For charts that must be
+// completely clean when empty, use full Vega with a fallback domain, as eos-timeline does.
 {
   $schema: https://vega.github.io/schema/vega-lite/v4.json
   title: {text: "Software reaching end of support", subtitle: "Applications affected", anchor: "start"}

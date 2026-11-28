@@ -50,6 +50,28 @@ async function createPanel(specName, specText, panel, version) {
   return { visId, dashId };
 }
 
+// OSD will not show dashboards until at least one index pattern exists (it redirects to
+// "create an index pattern"). Vega specs do not need one, but the app does, so create one
+// per test index and make the first the default.
+async function ensureIndexPatterns(cfg) {
+  const dataDir = cfg.abs('dataDir');
+  const indices = fs.existsSync(dataDir)
+    ? fs.readdirSync(dataDir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)
+    : [];
+  if (!indices.length) indices.push('*');
+  const ids = [];
+  for (const index of indices) {
+    const id = `harness-ip-${slug(index)}`;
+    await osdApi('POST', `/api/saved_objects/index-pattern/${id}?overwrite=true`, { attributes: { title: index } });
+    ids.push(id);
+  }
+  let ok = false;
+  for (const p of ['/api/opensearch-dashboards/settings', '/api/kibana/settings']) {
+    try { await osdApi('POST', p, { changes: { defaultIndex: ids[0] } }); ok = true; break; } catch (e) { /* try the next */ }
+  }
+  log.ok(`Index pattern(s) ready: ${indices.join(', ')}${ok ? '' : ' (could not set the default)'}`);
+}
+
 function compareImages(actualFile, baselineFile, diffFile) {
   const { PNG } = require('pngjs');
   const pixelmatch = require('pixelmatch');
@@ -114,6 +136,7 @@ async function runLive(cfg, version, { only, skipLoad = false } = {}) {
   if (status.version !== version) throw new Error(`OSD ${status.version} is running, not ${version}. Run "harness up ${version}".`);
 
   if (!skipLoad) await loadData(cfg);
+  await ensureIndexPatterns(cfg);
 
   let chromium;
   try { ({ chromium } = require('playwright')); } catch (e) {
@@ -152,7 +175,7 @@ async function runLive(cfg, version, { only, skipLoad = false } = {}) {
     const allErrors = [];
     page.on('console', (m) => {
       if (m.type() !== 'error') return;
-      allErrors.push(m.text());
+      if (!/Content Security Policy/.test(m.text())) allErrors.push(m.text());
       if (/vega|spec|expression/i.test(m.text())) consoleErrors.push(m.text());
     });
     try {

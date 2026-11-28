@@ -1,10 +1,37 @@
 {
   "name": "Demo - software end of support",
-  "osdVersions": ["pinned", "tracked"],
-  "screen": { "width": 1920, "height": 1200, "scale": 1.25 },
-  "panel": { "w": 48, "h": 18 },
-  "edgeCases": ["sample", "empty", "single", "sparse", "many"],
+  "osdVersions": [
+    "pinned",
+    "tracked"
+  ],
+  "screen": {
+    "width": 1920,
+    "height": 1200,
+    "scale": 1.25
+  },
+  "panel": {
+    "w": 48,
+    "h": 18
+  },
+  "edgeCases": [
+    "sample",
+    "empty",
+    "single",
+    "sparse",
+    "many"
+  ],
   "overrides": {
-    "eos-timeline": { "panel": { "w": 48, "h": 22 } }
+    "eos-timeline": {
+      "panel": {
+        "w": 48,
+        "h": 22
+      }
+    },
+    "software-at-risk": {
+      "allowWarnings": [
+        "Infinite extent"
+      ],
+      "_why": "Vega-Lite always warns when a query returns nothing; the baseline layer keeps the chart valid."
+    }
   }
 }
