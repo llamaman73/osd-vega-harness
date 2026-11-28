@@ -144,7 +144,19 @@ function generateDocs(mapping, { count = 200, values = {}, seed = 42 } = {}) {
     const doc = {};
     for (const [field, def] of Object.entries(props || {})) {
       const full = prefix ? `${prefix}.${field}` : field;
-      if (values[full]) { doc[field] = pick(values[full]); continue; }
+      const hint = values[full];
+      if (hint && !Array.isArray(hint) && hint.nullRate && rand() < hint.nullRate) { doc[field] = null; continue; }
+      if (Array.isArray(hint) && hint.length) { doc[field] = pick(hint); continue; }
+      if (hint && Array.isArray(hint.examples) && hint.examples.length) { doc[field] = pick(hint.examples); continue; }
+      if (hint && hint.min != null && hint.max != null) {
+        const x = hint.min + rand() * (hint.max - hint.min);
+        doc[field] = hint.integer ? Math.round(x) : Math.round(x * 100) / 100;
+        continue;
+      }
+      if (hint && hint.from && hint.to) {
+        const a = Date.parse(hint.from); const b = Date.parse(hint.to);
+        if (!Number.isNaN(a) && !Number.isNaN(b)) { doc[field] = new Date(a + rand() * (b - a)).toISOString(); continue; }
+      }
       const t = def.type || (def.properties ? 'object' : 'keyword');
       switch (t) {
         case 'object': doc[field] = make(def.properties, full, i); break;

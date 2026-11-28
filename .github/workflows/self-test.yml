@@ -34,3 +34,49 @@ jobs:
       harness-repo: ${{ github.repository }}
       harness-ref: ${{ github.sha }}
       approve: ${{ inputs.approve == true }}
+
+  plan:
+    name: Versions
+    runs-on: ubuntu-latest
+    outputs:
+      versions: ${{ steps.m.outputs.versions }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: m
+        run: echo "versions=$(node src/cli.js matrix --project examples/demo)" >> "$GITHUB_OUTPUT"
+
+  profile:
+    name: Index profile on OSD ${{ matrix.version }}
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ${{ fromJSON(needs.plan.outputs.versions) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: node src/cli.js up "${{ matrix.version }}"
+      - run: node src/cli.js load --project examples/demo
+      - name: Run the Dev Tools profile request against the demo index
+        run: node src/cli.js profile demo_software --project examples/demo --print | tee profile.json
+      - name: Check the profile is correct
+        run: |
+          node -e '
+            const fs = require("fs");
+            const t = fs.readFileSync("profile.json", "utf8");
+            const p = JSON.parse(t.slice(t.indexOf("{")));
+            const f = p.fields;
+            const fail = (m) => { console.error("PROFILE CHECK FAILED: " + m); process.exit(1); };
+            if (p.docsProfiled !== 90) fail("expected 90 documents, got " + p.docsProfiled);
+            for (const k of ["application", "software", "vendor", "end_of_support", "criticality", "annual_cost"]) if (!f[k]) fail("missing field " + k);
+            if (f.criticality.more || Object.keys(f.criticality.values).length > 4) fail("criticality values wrong");
+            if (!(f.annual_cost.min >= 0 && f.annual_cost.max > f.annual_cost.min)) fail("annual_cost range wrong");
+            if (!/^20\d\d-/.test(f.end_of_support.first)) fail("date range wrong");
+            console.log("Profile OK: " + Object.keys(f).length + " fields, " + p.docsProfiled + " documents");
+          '
+      - if: ${{ failure() }}
+        run: node src/cli.js logs

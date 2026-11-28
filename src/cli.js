@@ -24,6 +24,13 @@ Sample data:
   harness capture                   Run each spec's query and save the answers as fixtures
   harness generate <index> [--count 200]   Make fake documents from data/<index>/mapping.json
 
+Describing real indices (for OSD Dev Tools):
+  harness devtools <index>          Print Dev Tools requests that profile an index (paste, run, copy result)
+      [--values 25] [--samples 3]   ...how many common values per field / example documents (0 = none)
+  harness devtools --spec <name>    Print Dev Tools requests that run a spec's own queries (for fixtures)
+  harness import-profile <index> --file <pasted.txt>   Turn the pasted result into data/<index>/
+  harness profile <index>           Profile an index in the local test OpenSearch
+
 Projects and versions:
   harness new <folder>              Start a new dashboard project from the template
   harness serve                     Show the reports in your browser (Codespaces: Ports tab, 8080)
@@ -130,6 +137,28 @@ async function main() {
       log.title(cfg ? `Versions tested by "${cfg.name}"` : 'Versions known to the harness');
       for (const v of vs) log.ok(`${v}  (Vega-Lite ${familyFor(v, all).vegaLite}${all.pinned.includes(v) ? ', pinned' : ', tracked automatically'})`);
       log.info(`Automatic tracking: latest patch of each minor from ${all.trackFrom}, newest ${all.keepMinors}. Last checked: ${all.lastChecked || 'never'}.`);
+      return 0;
+    }
+
+    case 'devtools': {
+      const p = require('./profile');
+      if (args.spec) { console.log(p.devtoolsSpecQueries(project(), args.spec)); return 0; }
+      const index = args._[1];
+      if (!index) throw new Error('Which index? e.g. harness devtools "technology_index*"');
+      const text = p.devtoolsProfile(index, { maxValues: Number(args.values ?? 25), samples: Number(args.samples ?? 3) });
+      if (args.out) { fs.writeFileSync(args.out, text); log.ok(`Written to ${args.out}`); } else console.log(text);
+      return 0;
+    }
+    case 'profile': {
+      if (!args._[1]) throw new Error('Which index? e.g. harness profile demo_software');
+      let cfg = null; try { cfg = project(); } catch (e) { /* print only */ }
+      const out = await require('./profile').runProfile(cfg, args._[1], { maxValues: Number(args.values ?? 25), save: !!cfg });
+      if (!cfg || args.print) console.log(JSON.stringify(out, null, 2));
+      return 0;
+    }
+    case 'import-profile': {
+      if (!args._[1] || !args.file) throw new Error('Usage: harness import-profile <index> --file <pasted.txt>');
+      require('./profile').importProfile(project(), args._[1], args.file);
       return 0;
     }
 

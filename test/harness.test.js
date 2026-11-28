@@ -172,3 +172,47 @@ test('lint flags Vega functions a given OSD line does not have', () => {
   s.scales[0].domain.signal = "extent(myplucker)";
   assert.ok(!lint(s, { missingFunctions: ['pluck'] }).some((f) => f.rule === 'function-not-in-osd'));
 });
+
+test('profile: reads the pasted Dev Tools panel and builds data hints', () => {
+  const { extractProfile, valuesFromProfile, devtoolsProfile } = require('../src/profile');
+  const pasted = `index health docs.count store.size
+technology_index_v1 green 1200 2mb
+{
+  "technology_index_v1" : { "mappings" : { "properties" : { "app" : { "type" : "keyword" } } } }
+}
+{
+  "took" : 12, "hits" : { "total" : { "value" : 1200, "relation" : "eq" }, "hits" : [ ] },
+  "aggregations" : { "sample" : { "doc_count" : 1200, "profile" : { "value" : {
+    "docsProfiled" : 1200,
+    "fields" : {
+      "app" : { "count" : 1200, "nulls" : 0, "types" : { "string" : 1200 }, "values" : { "Payroll" : 700, "Portal {x}" : 500 }, "more" : false, "minLen": 6, "maxLen": 10, "first": "Payroll", "last": "Portal {x}" },
+      "cost" : { "count" : 1200, "nulls" : 120, "types" : { "number" : 1080 }, "min" : 10.5, "max" : 990.25, "values" : { "10.5" : 1 }, "more" : true },
+      "eos" : { "count" : 1200, "nulls" : 0, "types" : { "string" : 1200 }, "first" : "2024-01-01T00:00:00Z", "last" : "2029-12-31T00:00:00Z", "values" : {}, "more" : true },
+      "tags[]" : { "count" : 50, "nulls" : 0, "types" : { "string" : 50 }, "values" : { "a" : 25, "b" : 25 }, "more" : false }
+    } } } } }
+}
+{ "hits" : { "hits" : [ { "_source" : { "app" : "Payroll" } } ] } }`;
+  const { profile, mapping, total } = extractProfile(pasted);
+  assert.equal(total, 1200);
+  assert.ok(mapping.technology_index_v1.mappings);
+  assert.equal(Object.keys(profile.fields).length, 4);
+  const v = valuesFromProfile(profile);
+  assert.deepEqual(v.app, ['Payroll', 'Portal {x}']);
+  assert.deepEqual(v.cost, { min: 10.5, max: 990.25, integer: false, nullRate: 0.1 });
+  assert.equal(v.eos.from, '2024-01-01T00:00:00Z');
+  assert.deepEqual(v.tags, ['a', 'b']);
+  const text = devtoolsProfile('x*', { maxValues: 0, samples: 0 });
+  assert.ok(text.includes('GET x*/_mapping') && text.includes('"maxValues": 0') && !text.includes('example documents'));
+  assert.ok(text.includes('"map_script": """'));
+});
+
+test('generator follows ranges and null rates from a profile', () => {
+  const docs = generateDocs({ properties: { cost: { type: 'double' }, eos: { type: 'date' }, n: { type: 'integer' } } },
+    { count: 400, values: { cost: { min: 10, max: 20, integer: false, nullRate: 0.25 }, eos: { from: '2025-01-01', to: '2025-12-31' }, n: { min: 1, max: 3, integer: true } } });
+  const costs = docs.map((d) => d.cost).filter((c) => c !== null);
+  assert.ok(costs.every((c) => c >= 10 && c <= 20));
+  const nulls = docs.filter((d) => d.cost === null).length;
+  assert.ok(nulls > 60 && nulls < 140, `nulls ${nulls}`);
+  assert.ok(docs.every((d) => d.eos.startsWith('2025')));
+  assert.ok(docs.every((d) => [1, 2, 3].includes(d.n)));
+});
