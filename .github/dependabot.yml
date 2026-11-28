@@ -11,6 +11,9 @@ updates:
       - dependency-name: "vega-lite-v5"
       - dependency-name: "vega"
         update-types: ["version-update:semver-major"]
+      # pixelmatch 6+ only works as an ES module; the harness uses the 5.x line.
+      - dependency-name: "pixelmatch"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule:

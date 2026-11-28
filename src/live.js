@@ -64,6 +64,33 @@ function compareImages(actualFile, baselineFile, diffFile) {
   return { ratio: n / (a.width * a.height) };
 }
 
+const PANEL_SELECTOR = '.vgaVis, .vgaVis__view, .embPanel__error, .visError, [data-test-subj="embeddableError"], [data-test-subj="embeddablePanelError"]';
+
+// When the chart does not appear, describe the page so the log explains why.
+async function diagnose(page) {
+  try {
+    const info = await page.evaluate(() => {
+      const classes = new Set();
+      document.querySelectorAll('[class]').forEach((el) => {
+        String(el.className).split(/\s+/).forEach((c) => { if (/vga|vis|emb|panel|error|toast|callout|loading/i.test(c)) classes.add(c); });
+      });
+      const subjects = new Set();
+      document.querySelectorAll('[data-test-subj]').forEach((el) => subjects.add(el.getAttribute('data-test-subj')));
+      return {
+        url: location.href,
+        title: document.title,
+        text: (document.body ? document.body.innerText : '').replace(/\s+/g, ' ').slice(0, 700),
+        classes: [...classes].slice(0, 40),
+        subjects: [...subjects].filter((x) => /vis|emb|panel|error|toast|dashboard|loading/i.test(x)).slice(0, 30)
+      };
+    });
+    return [`address: ${info.url}`, `title: ${info.title}`, `visible text: ${info.text || '(none)'}`,
+      `relevant classes: ${info.classes.join(' ') || '(none)'}`, `test ids: ${info.subjects.join(' ') || '(none)'}`];
+  } catch (e) {
+    return [`could not inspect the page: ${e.message}`];
+  }
+}
+
 async function inspectPanel(page) {
   return page.evaluate(() => {
     const out = [];
@@ -122,11 +149,35 @@ async function runLive(cfg, version, { only, skipLoad = false } = {}) {
     const page = await context.newPage();
     const consoleErrors = [];
     page.on('pageerror', (e) => consoleErrors.push(e.message));
-    page.on('console', (m) => { if (m.type() === 'error' && /vega|spec|expression/i.test(m.text())) consoleErrors.push(m.text()); });
+    const allErrors = [];
+    page.on('console', (m) => {
+      if (m.type() !== 'error') return;
+      allErrors.push(m.text());
+      if (/vega|spec|expression/i.test(m.text())) consoleErrors.push(m.text());
+    });
     try {
-      const { dashId } = await createPanel(s.name, s.text, settings.panel, version);
-      await page.goto(`${OSD_URL}/app/dashboards#/view/${dashId}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
-      await page.waitForSelector('.vgaVis, .embPanel__error, .visError, [data-test-subj="embeddableError"]', { timeout: 90000 });
+      const { dashId, visId } = await createPanel(s.name, s.text, settings.panel, version);
+      // Preferred: the spec inside a dashboard panel. Fallback: the Visualize editor.
+      const attempts = [
+        { label: 'dashboard', url: `${OSD_URL}/app/dashboards#/view/${dashId}` },
+        { label: 'visualize editor', url: `${OSD_URL}/app/visualize#/edit/${visId}?_g=(time:(from:now-30y,to:now%2B30y))` }
+      ];
+      let shown = null;
+      for (const a of attempts) {
+        await page.goto(a.url, { waitUntil: 'domcontentloaded', timeout: 120000 });
+        try {
+          await page.waitForSelector(PANEL_SELECTOR, { timeout: 60000 });
+          shown = a.label;
+          break;
+        } catch (e) {
+          const d = await diagnose(page);
+          log.info(`${s.name}: no chart found via the ${a.label}. What the page showed:`);
+          for (const line of d) log.info(`    ${line}`);
+          for (const err of allErrors.slice(-5)) log.info(`    browser error: ${err.slice(0, 300)}`);
+        }
+      }
+      if (!shown) throw new Error('The chart never appeared (see "What the page showed" in the log above).');
+      if (shown !== 'dashboard') r.problems.push({ level: 'warn', text: `Shown in the ${shown}, because the dashboard panel did not appear.` });
       await page.waitForLoadState('networkidle', { timeout: 30000 }).catch(() => {});
       await page.waitForTimeout(1500);
 

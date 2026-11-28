@@ -1,5 +1,9 @@
 // Demo spec 1 (Vega-Lite): which software affects the most applications.
 // Declared as Vega-Lite v4 so the same spec works on OSD 1.x (Vega-Lite 4) and 3.x (Vega-Lite 5).
+//
+// The second layer draws a baseline at zero from its own one-row data set. That also
+// guarantees the x axis always has a real range, so an empty query result does not
+// cause an "Infinite extent" error (the harness's "empty" edge case found that bug).
 {
   $schema: https://vega.github.io/schema/vega-lite/v4.json
   title: {text: "Software reaching end of support", subtitle: "Applications affected", anchor: "start"}
@@ -21,14 +25,25 @@
     }
     format: {property: "aggregations.software.buckets"}
   }
-  transform: [
-    // Metric aggregations can return null; treat that as zero rather than drawing nothing.
-    {calculate: "isValid(datum.apps) && isValid(datum.apps.value) ? datum.apps.value : 0", as: "applications"}
+  layer: [
+    {
+      transform: [
+        // Metric aggregations can return null; treat that as zero rather than drawing nothing.
+        {calculate: "isValid(datum.apps) && isValid(datum.apps.value) ? datum.apps.value : 0", as: "applications"}
+      ]
+      mark: {type: "bar", tooltip: true, cornerRadiusEnd: 2}
+      encoding: {
+        y: {field: "key", type: "nominal", sort: "-x", title: null, axis: {labelLimit: 220}}
+        x: {field: "applications", type: "quantitative", title: "Applications affected", axis: {tickMinStep: 1}}
+        color: {value: "#1f5f99"}
+      }
+    }
+    {
+      data: {values: [{applications: 0}]}
+      mark: {type: "rule", color: "#59636e"}
+      encoding: {
+        x: {field: "applications", type: "quantitative"}
+      }
+    }
   ]
-  mark: {type: "bar", tooltip: true, cornerRadiusEnd: 2}
-  encoding: {
-    y: {field: "key", type: "nominal", sort: "-x", title: null, axis: {labelLimit: 220}}
-    x: {field: "applications", type: "quantitative", title: "Applications affected", axis: {tickMinStep: 1}}
-    color: {value: "#1f5f99"}
-  }
 }
