@@ -1,0 +1,1001 @@
+{
+  "hits": {
+    "total": {
+      "value": 90,
+      "relation": "eq"
+    },
+    "max_score": 1,
+    "hits": [
+      {
+        "_index": "demo_software",
+        "_id": "doc-1",
+        "_score": 1,
+        "_source": {
+          "application": "Asset Register",
+          "software": "SQL Server 2017",
+          "end_of_support": "2027-10-12T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-2",
+        "_score": 1,
+        "_source": {
+          "application": "Grants System",
+          "software": "Node.js 18",
+          "end_of_support": "2025-04-30T00:00:00Z",
+          "criticality": "Low"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-3",
+        "_score": 1,
+        "_source": {
+          "application": "Case Management",
+          "software": "Python 3.9",
+          "end_of_support": "2025-10-31T00:00:00Z",
+          "criticality": "High"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-4",
+        "_score": 1,
+        "_source": {
+          "application": "Procurement",
+          "software": "Windows Server 2016",
+          "end_of_support": "2027-01-12T00:00:00Z",
+          "criticality": "High"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-5",
+        "_score": 1,
+        "_source": {
+          "application": "Case Management",
+          "software": "PostgreSQL 13",
+          "end_of_support": "2025-11-13T00:00:00Z",
+          "criticality": "Low"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-6",
+        "_score": 1,
+        "_source": {
+          "application": "Data Warehouse",
+          "software": "Windows Server 2016",
+          "end_of_support": "2027-01-12T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-7",
+        "_score": 1,
+        "_source": {
+          "application": "Finance Ledger",
+          "software": "IIS 10",
+          "end_of_support": "2027-01-12T00:00:00Z",
+          "criticality": "Critical"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-8",
+        "_score": 1,
+        "_source": {
+          "application": "Customer Portal",
+          "software": "Windows Server 2016",
+          "end_of_support": "2027-01-12T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-9",
+        "_score": 1,
+        "_source": {
+          "application": "Field Mobile",
+          "software": "Ubuntu 20.04",
+          "end_of_support": "2025-05-31T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-10",
+        "_score": 1,
+        "_source": {
+          "application": "Payroll",
+          "software": "Oracle DB 19c",
+          "end_of_support": "2027-04-30T00:00:00Z",
+          "criticality": "High"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-11",
+        "_score": 1,
+        "_source": {
+          "application": "Document Store",
+          "software": "SQL Server 2017",
+          "end_of_support": "2027-10-12T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-12",
+        "_score": 1,
+        "_source": {
+          "application": "Scheduling",
+          "software": "Node.js 18",
+          "end_of_support": "2025-04-30T00:00:00Z",
+          "criticality": "High"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-13",
+        "_score": 1,
+        "_source": {
+          "application": "Asset Register",
+          "software": "Oracle DB 19c",
+          "end_of_support": "2027-04-30T00:00:00Z",
+          "criticality": "High"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-14",
+        "_score": 1,
+        "_source": {
+          "application": "Contact Centre",
+          "software": "Oracle DB 19c",
+          "end_of_support": "2027-04-30T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-15",
+        "_score": 1,
+        "_source": {
+          "application": "Document Store",
+          "software": "Node.js 18",
+          "end_of_support": "2025-04-30T00:00:00Z",
+          "criticality": "High"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-16",
+        "_score": 1,
+        "_source": {
+          "application": "Asset Register",
+          "software": "Node.js 18",
+          "end_of_support": "2025-04-30T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-17",
+        "_score": 1,
+        "_source": {
+          "application": "Reporting Hub",
+          "software": "Windows Server 2016",
+          "end_of_support": "2027-01-12T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-18",
+        "_score": 1,
+        "_source": {
+          "application": "Case Management",
+          "software": "IIS 10",
+          "end_of_support": "2027-01-12T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-19",
+        "_score": 1,
+        "_source": {
+          "application": "Scheduling",
+          "software": "Java 8",
+          "end_of_support": "2026-12-31T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-20",
+        "_score": 1,
+        "_source": {
+          "application": "Contact Centre",
+          "software": "PostgreSQL 13",
+          "end_of_support": "2025-11-13T00:00:00Z",
+          "criticality": "High"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-21",
+        "_score": 1,
+        "_source": {
+          "application": "Contact Centre",
+          "software": "Windows Server 2016",
+          "end_of_support": "2027-01-12T00:00:00Z",
+          "criticality": "High"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-22",
+        "_score": 1,
+        "_source": {
+          "application": "Data Warehouse",
+          "software": "Tomcat 9",
+          "end_of_support": "2027-03-31T00:00:00Z",
+          "criticality": "High"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-23",
+        "_score": 1,
+        "_source": {
+          "application": "Finance Ledger",
+          "software": "SQL Server 2017",
+          "end_of_support": "2027-10-12T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-24",
+        "_score": 1,
+        "_source": {
+          "application": "Asset Register",
+          "software": "Windows Server 2016",
+          "end_of_support": "2027-01-12T00:00:00Z",
+          "criticality": "Low"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-25",
+        "_score": 1,
+        "_source": {
+          "application": "Reporting Hub",
+          "software": "Java 8",
+          "end_of_support": "2026-12-31T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-26",
+        "_score": 1,
+        "_source": {
+          "application": "Finance Ledger",
+          "software": "Tomcat 9",
+          "end_of_support": "2027-03-31T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-27",
+        "_score": 1,
+        "_source": {
+          "application": "Payroll",
+          "software": "Tomcat 9",
+          "end_of_support": "2027-03-31T00:00:00Z",
+          "criticality": "Critical"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-28",
+        "_score": 1,
+        "_source": {
+          "application": "HR Self Service",
+          "software": "Node.js 18",
+          "end_of_support": "2025-04-30T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-29",
+        "_score": 1,
+        "_source": {
+          "application": "Grants System",
+          "software": "Python 3.9",
+          "end_of_support": "2025-10-31T00:00:00Z",
+          "criticality": "High"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-30",
+        "_score": 1,
+        "_source": {
+          "application": "Identity Gateway",
+          "software": "Oracle DB 19c",
+          "end_of_support": "2027-04-30T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-31",
+        "_score": 1,
+        "_source": {
+          "application": "Procurement",
+          "software": "Ubuntu 20.04",
+          "end_of_support": "2025-05-31T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-32",
+        "_score": 1,
+        "_source": {
+          "application": "Document Store",
+          "software": ".NET 6",
+          "end_of_support": "2024-11-12T00:00:00Z",
+          "criticality": "Low"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-33",
+        "_score": 1,
+        "_source": {
+          "application": "Document Store",
+          "software": "PostgreSQL 13",
+          "end_of_support": "2025-11-13T00:00:00Z",
+          "criticality": "Low"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-34",
+        "_score": 1,
+        "_source": {
+          "application": "Customer Portal",
+          "software": "Java 8",
+          "end_of_support": "2026-12-31T00:00:00Z",
+          "criticality": "High"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-35",
+        "_score": 1,
+        "_source": {
+          "application": "Customer Portal",
+          "software": ".NET 6",
+          "end_of_support": "2024-11-12T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-36",
+        "_score": 1,
+        "_source": {
+          "application": "Contact Centre",
+          "software": "Python 3.9",
+          "end_of_support": "2025-10-31T00:00:00Z",
+          "criticality": "Low"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-37",
+        "_score": 1,
+        "_source": {
+          "application": "Grants System",
+          "software": "RHEL 7",
+          "end_of_support": "2024-06-30T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-38",
+        "_score": 1,
+        "_source": {
+          "application": "HR Self Service",
+          "software": "PostgreSQL 13",
+          "end_of_support": "2025-11-13T00:00:00Z",
+          "criticality": "Critical"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-39",
+        "_score": 1,
+        "_source": {
+          "application": "Contact Centre",
+          "software": "Tomcat 9",
+          "end_of_support": "2027-03-31T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-40",
+        "_score": 1,
+        "_source": {
+          "application": "Reporting Hub",
+          "software": "Python 3.9",
+          "end_of_support": "2025-10-31T00:00:00Z",
+          "criticality": "Critical"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-41",
+        "_score": 1,
+        "_source": {
+          "application": "Contact Centre",
+          "software": "RHEL 7",
+          "end_of_support": "2024-06-30T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-42",
+        "_score": 1,
+        "_source": {
+          "application": "Scheduling",
+          "software": "Tomcat 9",
+          "end_of_support": "2027-03-31T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-43",
+        "_score": 1,
+        "_source": {
+          "application": "Data Warehouse",
+          "software": "RHEL 7",
+          "end_of_support": "2024-06-30T00:00:00Z",
+          "criticality": "Low"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-44",
+        "_score": 1,
+        "_source": {
+          "application": "Case Management",
+          "software": "Java 8",
+          "end_of_support": "2026-12-31T00:00:00Z",
+          "criticality": "Critical"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-45",
+        "_score": 1,
+        "_source": {
+          "application": "Data Warehouse",
+          "software": "Node.js 18",
+          "end_of_support": "2025-04-30T00:00:00Z",
+          "criticality": "Critical"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-46",
+        "_score": 1,
+        "_source": {
+          "application": "Field Mobile",
+          "software": "Tomcat 9",
+          "end_of_support": "2027-03-31T00:00:00Z",
+          "criticality": "High"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-47",
+        "_score": 1,
+        "_source": {
+          "application": "Field Mobile",
+          "software": "RHEL 7",
+          "end_of_support": "2024-06-30T00:00:00Z",
+          "criticality": "Low"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-48",
+        "_score": 1,
+        "_source": {
+          "application": "Finance Ledger",
+          "software": "RHEL 7",
+          "end_of_support": "2024-06-30T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-49",
+        "_score": 1,
+        "_source": {
+          "application": "Grants System",
+          "software": "Windows Server 2016",
+          "end_of_support": "2027-01-12T00:00:00Z",
+          "criticality": "Critical"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-50",
+        "_score": 1,
+        "_source": {
+          "application": "Case Management",
+          "software": "Tomcat 9",
+          "end_of_support": "2027-03-31T00:00:00Z",
+          "criticality": "Critical"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-51",
+        "_score": 1,
+        "_source": {
+          "application": "HR Self Service",
+          "software": "RHEL 7",
+          "end_of_support": "2024-06-30T00:00:00Z",
+          "criticality": "High"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-52",
+        "_score": 1,
+        "_source": {
+          "application": "Identity Gateway",
+          "software": "Node.js 18",
+          "end_of_support": "2025-04-30T00:00:00Z",
+          "criticality": "Low"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-53",
+        "_score": 1,
+        "_source": {
+          "application": "Asset Register",
+          "software": "RHEL 7",
+          "end_of_support": "2024-06-30T00:00:00Z",
+          "criticality": "High"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-54",
+        "_score": 1,
+        "_source": {
+          "application": "Case Management",
+          "software": "SQL Server 2017",
+          "end_of_support": "2027-10-12T00:00:00Z",
+          "criticality": "High"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-55",
+        "_score": 1,
+        "_source": {
+          "application": "Contact Centre",
+          "software": "Node.js 18",
+          "end_of_support": "2025-04-30T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-56",
+        "_score": 1,
+        "_source": {
+          "application": "Field Mobile",
+          "software": "Node.js 18",
+          "end_of_support": "2025-04-30T00:00:00Z",
+          "criticality": "Critical"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-57",
+        "_score": 1,
+        "_source": {
+          "application": "Data Warehouse",
+          "software": "Python 3.9",
+          "end_of_support": "2025-10-31T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-58",
+        "_score": 1,
+        "_source": {
+          "application": "Scheduling",
+          "software": "SQL Server 2017",
+          "end_of_support": "2027-10-12T00:00:00Z",
+          "criticality": "Low"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-59",
+        "_score": 1,
+        "_source": {
+          "application": "Scheduling",
+          "software": "Python 3.9",
+          "end_of_support": "2025-10-31T00:00:00Z",
+          "criticality": "Low"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-60",
+        "_score": 1,
+        "_source": {
+          "application": "Field Mobile",
+          "software": "IIS 10",
+          "end_of_support": "2027-01-12T00:00:00Z",
+          "criticality": "Critical"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-61",
+        "_score": 1,
+        "_source": {
+          "application": "Case Management",
+          "software": "Node.js 18",
+          "end_of_support": "2025-04-30T00:00:00Z",
+          "criticality": "Critical"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-62",
+        "_score": 1,
+        "_source": {
+          "application": "Data Warehouse",
+          "software": "Ubuntu 20.04",
+          "end_of_support": "2025-05-31T00:00:00Z",
+          "criticality": "Low"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-63",
+        "_score": 1,
+        "_source": {
+          "application": "Identity Gateway",
+          "software": "RHEL 7",
+          "end_of_support": "2024-06-30T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-64",
+        "_score": 1,
+        "_source": {
+          "application": "Payroll",
+          "software": "Java 8",
+          "end_of_support": "2026-12-31T00:00:00Z",
+          "criticality": "High"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-65",
+        "_score": 1,
+        "_source": {
+          "application": "Identity Gateway",
+          "software": "Python 3.9",
+          "end_of_support": "2025-10-31T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-66",
+        "_score": 1,
+        "_source": {
+          "application": "Customer Portal",
+          "software": "Tomcat 9",
+          "end_of_support": "2027-03-31T00:00:00Z",
+          "criticality": "Low"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-67",
+        "_score": 1,
+        "_source": {
+          "application": "Grants System",
+          "software": "Ubuntu 20.04",
+          "end_of_support": "2025-05-31T00:00:00Z",
+          "criticality": "High"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-68",
+        "_score": 1,
+        "_source": {
+          "application": "Finance Ledger",
+          "software": "PostgreSQL 13",
+          "end_of_support": "2025-11-13T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-69",
+        "_score": 1,
+        "_source": {
+          "application": "Contact Centre",
+          "software": "Java 8",
+          "end_of_support": "2026-12-31T00:00:00Z",
+          "criticality": "High"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-70",
+        "_score": 1,
+        "_source": {
+          "application": "Case Management",
+          "software": "Oracle DB 19c",
+          "end_of_support": "2027-04-30T00:00:00Z",
+          "criticality": "High"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-71",
+        "_score": 1,
+        "_source": {
+          "application": "Scheduling",
+          "software": "RHEL 7",
+          "end_of_support": "2024-06-30T00:00:00Z",
+          "criticality": "High"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-72",
+        "_score": 1,
+        "_source": {
+          "application": "Grants System",
+          "software": "SQL Server 2017",
+          "end_of_support": "2027-10-12T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-73",
+        "_score": 1,
+        "_source": {
+          "application": "Procurement",
+          "software": "Python 3.9",
+          "end_of_support": "2025-10-31T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-74",
+        "_score": 1,
+        "_source": {
+          "application": "Asset Register",
+          "software": "IIS 10",
+          "end_of_support": "2027-01-12T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-75",
+        "_score": 1,
+        "_source": {
+          "application": "Procurement",
+          "software": "IIS 10",
+          "end_of_support": "2027-01-12T00:00:00Z",
+          "criticality": "Low"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-76",
+        "_score": 1,
+        "_source": {
+          "application": "HR Self Service",
+          "software": "Python 3.9",
+          "end_of_support": "2025-10-31T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-77",
+        "_score": 1,
+        "_source": {
+          "application": "Procurement",
+          "software": "Node.js 18",
+          "end_of_support": "2025-04-30T00:00:00Z",
+          "criticality": "High"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-78",
+        "_score": 1,
+        "_source": {
+          "application": "Payroll",
+          "software": "Windows Server 2016",
+          "end_of_support": "2027-01-12T00:00:00Z",
+          "criticality": "High"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-79",
+        "_score": 1,
+        "_source": {
+          "application": "Asset Register",
+          "software": ".NET 6",
+          "end_of_support": "2024-11-12T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-80",
+        "_score": 1,
+        "_source": {
+          "application": "Identity Gateway",
+          "software": "IIS 10",
+          "end_of_support": "2027-01-12T00:00:00Z",
+          "criticality": "Low"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-81",
+        "_score": 1,
+        "_source": {
+          "application": "Customer Portal",
+          "software": "Python 3.9",
+          "end_of_support": "2025-10-31T00:00:00Z",
+          "criticality": "High"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-82",
+        "_score": 1,
+        "_source": {
+          "application": "HR Self Service",
+          "software": ".NET 6",
+          "end_of_support": "2024-11-12T00:00:00Z",
+          "criticality": "Critical"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-83",
+        "_score": 1,
+        "_source": {
+          "application": "Procurement",
+          "software": ".NET 6",
+          "end_of_support": "2024-11-12T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-84",
+        "_score": 1,
+        "_source": {
+          "application": "Customer Portal",
+          "software": "RHEL 7",
+          "end_of_support": "2024-06-30T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-85",
+        "_score": 1,
+        "_source": {
+          "application": "Contact Centre",
+          "software": "IIS 10",
+          "end_of_support": "2027-01-12T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-86",
+        "_score": 1,
+        "_source": {
+          "application": "Case Management",
+          "software": "RHEL 7",
+          "end_of_support": "2024-06-30T00:00:00Z",
+          "criticality": "Critical"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-87",
+        "_score": 1,
+        "_source": {
+          "application": "Document Store",
+          "software": "RHEL 7",
+          "end_of_support": "2024-06-30T00:00:00Z",
+          "criticality": "Low"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-88",
+        "_score": 1,
+        "_source": {
+          "application": "Field Mobile",
+          "software": "Java 8",
+          "end_of_support": "2026-12-31T00:00:00Z",
+          "criticality": "High"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-89",
+        "_score": 1,
+        "_source": {
+          "application": "Procurement",
+          "software": "Tomcat 9",
+          "end_of_support": "2027-03-31T00:00:00Z",
+          "criticality": "Medium"
+        }
+      },
+      {
+        "_index": "demo_software",
+        "_id": "doc-90",
+        "_score": 1,
+        "_source": {
+          "application": "Field Mobile",
+          "software": "PostgreSQL 13",
+          "end_of_support": "2025-11-13T00:00:00Z",
+          "criticality": "Medium"
+        }
+      }
+    ]
+  }
+}

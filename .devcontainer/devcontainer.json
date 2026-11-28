@@ -1,0 +1,23 @@
+{
+  "name": "OSD Vega harness",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "hostRequirements": { "cpus": 2, "memory": "8gb" },
+  "forwardPorts": [5601, 9200, 8080],
+  "portsAttributes": {
+    "5601": { "label": "OpenSearch Dashboards", "onAutoForward": "notify" },
+    "9200": { "label": "OpenSearch", "onAutoForward": "silent" },
+    "8080": { "label": "Harness reports", "onAutoForward": "silent" }
+  },
+  "postCreateCommand": "npm install --no-audit --no-fund && npx playwright install --with-deps chromium && sudo ln -sf \"$PWD/bin/harness\" /usr/local/bin/harness && chmod +x bin/harness",
+  "customizations": {
+    "vscode": {
+      "extensions": ["laktak.hjson"]
+    },
+    "codespaces": {
+      "openFiles": ["README.md"]
+    }
+  }
+}

@@ -1,0 +1,27 @@
+# Tests the harness itself: unit tests, then the full harness run on examples/demo.
+name: Harness self-test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+
+  demo:
+    name: Demo project
+    uses: ./.github/workflows/vega-tests.yml
+    with:
+      project-path: .harness/examples/demo
+      harness-repo: ${{ github.repository }}
+      harness-ref: ${{ github.sha }}

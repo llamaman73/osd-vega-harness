@@ -1,0 +1,50 @@
+# Every Monday: look on Docker Hub for new OpenSearch Dashboards releases.
+# If there are any, open a pull request that adds them to versions.json and
+# start the self-test on it, so you can see whether the demo still works before merging.
+#
+# One-off setup in the harness repo on GitHub:
+#   Settings > Actions > General > Workflow permissions >
+#   tick "Allow GitHub Actions to create and approve pull requests".
+name: Check for new OSD versions
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Look for new versions
+        id: v
+        run: node src/cli.js update-versions
+      - name: Open a pull request with the new versions
+        if: steps.v.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ADDED: ${{ steps.v.outputs.added }}
+          TRACKED: ${{ steps.v.outputs.tracked }}
+        run: |
+          BRANCH="osd-versions/$(date +%Y-%m-%d)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add versions.json
+          git commit -m "Track new OpenSearch Dashboards versions: ${ADDED:-none added}"
+          git push --force origin "$BRANCH"
+          gh pr create --base main --head "$BRANCH" \
+            --title "New OpenSearch Dashboards versions: ${ADDED:-tracking list updated}" \
+            --body "The weekly check found new OSD releases on Docker Hub. Tracked versions are now: **${TRACKED}**.
+
+          The self-test has been started on this branch - check that it passes, then merge. After merging, every project that uses the harness will test against these versions on its next run." || echo "A pull request for this branch already exists."
+          gh workflow run self-test.yml --ref "$BRANCH"

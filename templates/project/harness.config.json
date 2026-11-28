@@ -1,0 +1,8 @@
+{
+  "name": "My dashboards",
+  "osdVersions": ["pinned", "tracked"],
+  "screen": { "width": 1920, "height": 1200, "scale": 1.25 },
+  "panel": { "w": 48, "h": 18 },
+  "edgeCases": ["sample", "empty", "single", "sparse", "many"],
+  "overrides": {}
+}

@@ -1,0 +1,24 @@
+{
+  "mappings": {
+    "properties": {
+      "application": {
+        "type": "keyword"
+      },
+      "software": {
+        "type": "keyword"
+      },
+      "vendor": {
+        "type": "keyword"
+      },
+      "end_of_support": {
+        "type": "date"
+      },
+      "criticality": {
+        "type": "keyword"
+      },
+      "annual_cost": {
+        "type": "double"
+      }
+    }
+  }
+}

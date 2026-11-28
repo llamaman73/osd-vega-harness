@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Entry point: `harness <command>`. Run `harness help` for the list.
+HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+exec node "$HERE/../src/cli.js" "$@"

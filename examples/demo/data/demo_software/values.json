@@ -1,0 +1,49 @@
+{
+  "application": [
+    "Payroll",
+    "Case Management",
+    "Customer Portal",
+    "Finance Ledger",
+    "HR Self Service",
+    "Document Store",
+    "Reporting Hub",
+    "Identity Gateway",
+    "Asset Register",
+    "Contact Centre",
+    "Grants System",
+    "Data Warehouse",
+    "Field Mobile",
+    "Scheduling",
+    "Procurement"
+  ],
+  "software": [
+    "Windows Server 2016",
+    "RHEL 7",
+    "Java 8",
+    "SQL Server 2017",
+    "Oracle DB 19c",
+    "Tomcat 9",
+    "Node.js 18",
+    ".NET 6",
+    "PostgreSQL 13",
+    "Ubuntu 20.04",
+    "IIS 10",
+    "Python 3.9"
+  ],
+  "vendor": [
+    "Microsoft",
+    "Red Hat",
+    "Oracle",
+    "Apache",
+    "OpenJS",
+    "PostgreSQL",
+    "Canonical",
+    "PSF"
+  ],
+  "criticality": [
+    "Critical",
+    "High",
+    "Medium",
+    "Low"
+  ]
+}

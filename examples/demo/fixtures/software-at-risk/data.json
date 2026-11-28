@@ -1,0 +1,102 @@
+{
+  "hits": {
+    "total": {
+      "value": 90,
+      "relation": "eq"
+    },
+    "max_score": null,
+    "hits": []
+  },
+  "aggregations": {
+    "software": {
+      "doc_count_error_upper_bound": 0,
+      "sum_other_doc_count": 0,
+      "buckets": [
+        {
+          "key": "RHEL 7",
+          "doc_count": 12,
+          "apps": {
+            "value": 12
+          }
+        },
+        {
+          "key": "Node.js 18",
+          "doc_count": 11,
+          "apps": {
+            "value": 11
+          }
+        },
+        {
+          "key": "Python 3.9",
+          "doc_count": 10,
+          "apps": {
+            "value": 10
+          }
+        },
+        {
+          "key": "Tomcat 9",
+          "doc_count": 9,
+          "apps": {
+            "value": 9
+          }
+        },
+        {
+          "key": "Windows Server 2016",
+          "doc_count": 8,
+          "apps": {
+            "value": 8
+          }
+        },
+        {
+          "key": "IIS 10",
+          "doc_count": 7,
+          "apps": {
+            "value": 7
+          }
+        },
+        {
+          "key": "Java 8",
+          "doc_count": 7,
+          "apps": {
+            "value": 7
+          }
+        },
+        {
+          "key": "PostgreSQL 13",
+          "doc_count": 6,
+          "apps": {
+            "value": 6
+          }
+        },
+        {
+          "key": "SQL Server 2017",
+          "doc_count": 6,
+          "apps": {
+            "value": 6
+          }
+        },
+        {
+          "key": ".NET 6",
+          "doc_count": 5,
+          "apps": {
+            "value": 5
+          }
+        },
+        {
+          "key": "Oracle DB 19c",
+          "doc_count": 5,
+          "apps": {
+            "value": 5
+          }
+        },
+        {
+          "key": "Ubuntu 20.04",
+          "doc_count": 4,
+          "apps": {
+            "value": 4
+          }
+        }
+      ]
+    }
+  }
+}

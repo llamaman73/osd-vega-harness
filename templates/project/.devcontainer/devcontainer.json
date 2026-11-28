@@ -1,0 +1,24 @@
+{
+  "name": "Dashboard project (OSD Vega harness)",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "hostRequirements": { "cpus": 2, "memory": "8gb" },
+  "forwardPorts": [5601, 9200, 8080],
+  "portsAttributes": {
+    "5601": { "label": "OpenSearch Dashboards", "onAutoForward": "notify" },
+    "9200": { "label": "OpenSearch", "onAutoForward": "silent" },
+    "8080": { "label": "Harness reports", "onAutoForward": "silent" }
+  },
+  "containerEnv": {
+    "HARNESS_REPO": "llamaman73/osd-vega-harness",
+    "HARNESS_REF": "main"
+  },
+  "postCreateCommand": "bash .devcontainer/install-harness.sh",
+  "postStartCommand": "bash .devcontainer/install-harness.sh --quick",
+  "customizations": {
+    "vscode": { "extensions": ["laktak.hjson"] },
+    "codespaces": { "openFiles": ["README.md"] }
+  }
+}

@@ -1,0 +1,23 @@
+# Runs the shared OSD Vega harness on this project's specs.
+# Runs on every change, on demand (Actions tab > "Test dashboards" > Run workflow),
+# and every Tuesday so new OSD versions are tested even when nothing here changed.
+name: Test dashboards
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      versions:
+        description: "Only these OSD versions, e.g. 3.6.0 (blank = all in harness.config.json)"
+        required: false
+        default: ""
+  schedule:
+    - cron: "41 6 * * 2"
+
+jobs:
+  test:
+    uses: llamaman73/osd-vega-harness/.github/workflows/vega-tests.yml@main
+    with:
+      project-path: "."
+      versions: ${{ inputs.versions || '' }}

@@ -1,0 +1,106 @@
+// Demo spec 2 (full Vega): when each application/software pairing loses support,
+// grouped by business criticality. Shows good habits the harness checks for:
+//  - layout follows the panel's width/height (OSD resizes panels),
+//  - a safe time axis when there is no data (avoids "Infinite extent"),
+//  - a "No data" message instead of a blank panel,
+//  - tolerance of missing fields.
+{
+  $schema: https://vega.github.io/schema/vega/v5.json
+  autosize: {type: "fit", contains: "padding"}
+  padding: 8
+
+  signals: [
+    {name: "nDocs", update: "length(data('docs'))"}
+  ]
+
+  data: [
+    {
+      name: docs
+      url: {
+        index: demo_software
+        %context%: true
+        %timefield%: end_of_support
+        body: {
+          size: 500
+          _source: ["application", "software", "end_of_support", "criticality"]
+        }
+      }
+      format: {property: "hits.hits"}
+      transform: [
+        {type: "formula", as: "date", expr: "isValid(datum._source.end_of_support) ? toDate(datum._source.end_of_support) : null"}
+        {type: "filter", expr: "isValid(datum.date)"}
+        // Anything outside the expected list is shown as Unknown, so it still gets a row and a colour.
+        {type: "formula", as: "criticality", expr: "indexof(['Critical', 'High', 'Medium', 'Low'], datum._source.criticality) >= 0 ? datum._source.criticality : 'Unknown'"}
+        {type: "formula", as: "label", expr: "(datum._source.application || 'Unknown application') + ' - ' + (datum._source.software || 'Unknown software')"}
+      ]
+    }
+  ]
+
+  scales: [
+    {
+      name: x
+      type: time
+      range: "width"
+      nice: true
+      // With no data, fall back to a fixed range rather than an infinite one.
+      domain: {signal: "nDocs > 0 ? extent(pluck(data('docs'), 'date')) : [datetime(2025, 0, 1), datetime(2028, 0, 1)]"}
+    }
+    {
+      name: y
+      type: band
+      range: "height"
+      padding: 0.25
+      domain: ["Critical", "High", "Medium", "Low", "Unknown"]
+    }
+    {
+      name: color
+      type: ordinal
+      domain: ["Critical", "High", "Medium", "Low", "Unknown"]
+      range: ["#b3261e", "#e8710a", "#f2c12e", "#2e7d32", "#8a8a8a"]
+    }
+  ]
+
+  axes: [
+    {orient: "bottom", scale: "x", title: "End of support", grid: true, labelOverlap: true}
+    {orient: "left", scale: "y", title: null}
+  ]
+
+  legends: [
+    {fill: "color", orient: "top", direction: "horizontal", title: null}
+  ]
+
+  marks: [
+    {
+      type: symbol
+      from: {data: "docs"}
+      encode: {
+        update: {
+          x: {scale: "x", field: "date"}
+          // Spread points vertically inside their band so overlapping dates stay visible.
+          y: {signal: "scale('y', datum.criticality) + bandwidth('y') * (0.15 + 0.7 * ((indexof(data('docs'), datum) * 7919) % 97) / 97)"}
+          size: {value: 70}
+          fill: {scale: "color", field: "criticality"}
+          fillOpacity: {value: 0.8}
+          stroke: {value: "white"}
+          strokeWidth: {value: 0.5}
+          tooltip: {signal: "{'Item': datum.label, 'End of support': timeFormat(datum.date, '%d %b %Y'), 'Criticality': datum.criticality}"}
+        }
+      }
+    }
+    {
+      type: text
+      encode: {
+        update: {
+          x: {signal: "width / 2"}
+          y: {signal: "height / 2"}
+          align: {value: "center"}
+          baseline: {value: "middle"}
+          fontSize: {value: 14}
+          fill: {value: "#59636e"}
+          text: {value: "No data for the current filters"}
+          opacity: {signal: "nDocs > 0 ? 0 : 1"}
+        }
+      }
+    }
+  ]
+}

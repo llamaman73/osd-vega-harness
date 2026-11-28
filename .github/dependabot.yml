@@ -1,0 +1,17 @@
+# Keeps the harness's own building blocks up to date (opens pull requests automatically).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+    ignore:
+      # These must match the Vega-Lite versions bundled inside OSD, so they are changed by hand.
+      - dependency-name: "vega-lite-v4"
+      - dependency-name: "vega-lite-v5"
+      - dependency-name: "vega"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly

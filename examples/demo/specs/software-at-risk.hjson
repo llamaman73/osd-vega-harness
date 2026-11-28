@@ -1,0 +1,34 @@
+// Demo spec 1 (Vega-Lite): which software affects the most applications.
+// Declared as Vega-Lite v4 so the same spec works on OSD 1.x (Vega-Lite 4) and 3.x (Vega-Lite 5).
+{
+  $schema: https://vega.github.io/schema/vega-lite/v4.json
+  title: {text: "Software reaching end of support", subtitle: "Applications affected", anchor: "start"}
+  data: {
+    url: {
+      index: demo_software
+      %context%: true
+      body: {
+        size: 0
+        aggs: {
+          software: {
+            terms: {field: "software", size: 15, order: {apps: "desc"}}
+            aggs: {
+              apps: {cardinality: {field: "application"}}
+            }
+          }
+        }
+      }
+    }
+    format: {property: "aggregations.software.buckets"}
+  }
+  transform: [
+    // Metric aggregations can return null; treat that as zero rather than drawing nothing.
+    {calculate: "isValid(datum.apps) && isValid(datum.apps.value) ? datum.apps.value : 0", as: "applications"}
+  ]
+  mark: {type: "bar", tooltip: true, cornerRadiusEnd: 2}
+  encoding: {
+    y: {field: "key", type: "nominal", sort: "-x", title: null, axis: {labelLimit: 220}}
+    x: {field: "applications", type: "quantitative", title: "Applications affected", axis: {tickMinStep: 1}}
+    color: {value: "#1f5f99"}
+  }
+}

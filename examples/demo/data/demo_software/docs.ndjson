@@ -1,0 +1,90 @@
+{"application":"Asset Register","software":"SQL Server 2017","vendor":"Microsoft","end_of_support":"2027-10-12T00:00:00Z","criticality":"Medium","annual_cost":49354.6}
+{"application":"Grants System","software":"Node.js 18","vendor":"OpenJS","end_of_support":"2025-04-30T00:00:00Z","criticality":"Low","annual_cost":45766.3}
+{"application":"Case Management","software":"Python 3.9","vendor":"PSF","end_of_support":"2025-10-31T00:00:00Z","criticality":"High","annual_cost":9667.7}
+{"application":"Procurement","software":"Windows Server 2016","vendor":"Microsoft","end_of_support":"2027-01-12T00:00:00Z","criticality":"High","annual_cost":1512.7}
+{"application":"Case Management","software":"PostgreSQL 13","vendor":"PostgreSQL","end_of_support":"2025-11-13T00:00:00Z","criticality":"Low","annual_cost":40478.9}
+{"application":"Data Warehouse","software":"Windows Server 2016","vendor":"Microsoft","end_of_support":"2027-01-12T00:00:00Z","criticality":"Medium","annual_cost":24797.9}
+{"application":"Finance Ledger","software":"IIS 10","vendor":"Microsoft","end_of_support":"2027-01-12T00:00:00Z","criticality":"Critical","annual_cost":40136.6}
+{"application":"Customer Portal","software":"Windows Server 2016","vendor":"Microsoft","end_of_support":"2027-01-12T00:00:00Z","criticality":"Medium","annual_cost":36939.4}
+{"application":"Field Mobile","software":"Ubuntu 20.04","vendor":"Canonical","end_of_support":"2025-05-31T00:00:00Z","criticality":"Medium","annual_cost":37125.4}
+{"application":"Payroll","software":"Oracle DB 19c","vendor":"Oracle","end_of_support":"2027-04-30T00:00:00Z","criticality":"High","annual_cost":32942.7}
+{"application":"Document Store","software":"SQL Server 2017","vendor":"Microsoft","end_of_support":"2027-10-12T00:00:00Z","criticality":"Medium","annual_cost":15644.5}
+{"application":"Scheduling","software":"Node.js 18","vendor":"OpenJS","end_of_support":"2025-04-30T00:00:00Z","criticality":"High","annual_cost":23100.3}
+{"application":"Asset Register","software":"Oracle DB 19c","vendor":"Oracle","end_of_support":"2027-04-30T00:00:00Z","criticality":"High","annual_cost":42013.3}
+{"application":"Contact Centre","software":"Oracle DB 19c","vendor":"Oracle","end_of_support":"2027-04-30T00:00:00Z","criticality":"Medium","annual_cost":29343.5}
+{"application":"Document Store","software":"Node.js 18","vendor":"OpenJS","end_of_support":"2025-04-30T00:00:00Z","criticality":"High","annual_cost":4312.5}
+{"application":"Asset Register","software":"Node.js 18","vendor":"OpenJS","end_of_support":"2025-04-30T00:00:00Z","criticality":"Medium","annual_cost":14750.1}
+{"application":"Reporting Hub","software":"Windows Server 2016","vendor":"Microsoft","end_of_support":"2027-01-12T00:00:00Z","criticality":"Medium","annual_cost":10117.7}
+{"application":"Case Management","software":"IIS 10","vendor":"Microsoft","end_of_support":"2027-01-12T00:00:00Z","criticality":"Medium","annual_cost":30878.4}
+{"application":"Scheduling","software":"Java 8","vendor":"Oracle","end_of_support":"2026-12-31T00:00:00Z","criticality":"Medium","annual_cost":19675.8}
+{"application":"Contact Centre","software":"PostgreSQL 13","vendor":"PostgreSQL","end_of_support":"2025-11-13T00:00:00Z","criticality":"High","annual_cost":9602.4}
+{"application":"Contact Centre","software":"Windows Server 2016","vendor":"Microsoft","end_of_support":"2027-01-12T00:00:00Z","criticality":"High","annual_cost":38847.1}
+{"application":"Data Warehouse","software":"Tomcat 9","vendor":"Apache","end_of_support":"2027-03-31T00:00:00Z","criticality":"High","annual_cost":25463.9}
+{"application":"Finance Ledger","software":"SQL Server 2017","vendor":"Microsoft","end_of_support":"2027-10-12T00:00:00Z","criticality":"Medium","annual_cost":14137.1}
+{"application":"Asset Register","software":"Windows Server 2016","vendor":"Microsoft","end_of_support":"2027-01-12T00:00:00Z","criticality":"Low","annual_cost":34355.8}
+{"application":"Reporting Hub","software":"Java 8","vendor":"Oracle","end_of_support":"2026-12-31T00:00:00Z","criticality":"Medium","annual_cost":14408.2}
+{"application":"Finance Ledger","software":"Tomcat 9","vendor":"Apache","end_of_support":"2027-03-31T00:00:00Z","criticality":"Medium","annual_cost":18201.9}
+{"application":"Payroll","software":"Tomcat 9","vendor":"Apache","end_of_support":"2027-03-31T00:00:00Z","criticality":"Critical","annual_cost":49526.1}
+{"application":"HR Self Service","software":"Node.js 18","vendor":"OpenJS","end_of_support":"2025-04-30T00:00:00Z","criticality":"Medium","annual_cost":44936.6}
+{"application":"Grants System","software":"Python 3.9","vendor":"PSF","end_of_support":"2025-10-31T00:00:00Z","criticality":"High","annual_cost":11337.9}
+{"application":"Identity Gateway","software":"Oracle DB 19c","vendor":"Oracle","end_of_support":"2027-04-30T00:00:00Z","criticality":"Medium","annual_cost":25329.2}
+{"application":"Procurement","software":"Ubuntu 20.04","vendor":"Canonical","end_of_support":"2025-05-31T00:00:00Z","criticality":"Medium","annual_cost":45756}
+{"application":"Document Store","software":".NET 6","vendor":"Microsoft","end_of_support":"2024-11-12T00:00:00Z","criticality":"Low","annual_cost":23114.9}
+{"application":"Document Store","software":"PostgreSQL 13","vendor":"PostgreSQL","end_of_support":"2025-11-13T00:00:00Z","criticality":"Low","annual_cost":43709.6}
+{"application":"Customer Portal","software":"Java 8","vendor":"Oracle","end_of_support":"2026-12-31T00:00:00Z","criticality":"High","annual_cost":2466.5}
+{"application":"Customer Portal","software":".NET 6","vendor":"Microsoft","end_of_support":"2024-11-12T00:00:00Z","criticality":"Medium","annual_cost":11775.7}
+{"application":"Contact Centre","software":"Python 3.9","vendor":"PSF","end_of_support":"2025-10-31T00:00:00Z","criticality":"Low","annual_cost":12256.2}
+{"application":"Grants System","software":"RHEL 7","vendor":"Red Hat","end_of_support":"2024-06-30T00:00:00Z","criticality":"Medium","annual_cost":16722.4}
+{"application":"HR Self Service","software":"PostgreSQL 13","vendor":"PostgreSQL","end_of_support":"2025-11-13T00:00:00Z","criticality":"Critical","annual_cost":42235.2}
+{"application":"Contact Centre","software":"Tomcat 9","vendor":"Apache","end_of_support":"2027-03-31T00:00:00Z","criticality":"Medium","annual_cost":46597.5}
+{"application":"Reporting Hub","software":"Python 3.9","vendor":"PSF","end_of_support":"2025-10-31T00:00:00Z","criticality":"Critical","annual_cost":29227.7}
+{"application":"Contact Centre","software":"RHEL 7","vendor":"Red Hat","end_of_support":"2024-06-30T00:00:00Z","criticality":"Medium","annual_cost":38341.3}
+{"application":"Scheduling","software":"Tomcat 9","vendor":"Apache","end_of_support":"2027-03-31T00:00:00Z","criticality":"Medium","annual_cost":41281.3}
+{"application":"Data Warehouse","software":"RHEL 7","vendor":"Red Hat","end_of_support":"2024-06-30T00:00:00Z","criticality":"Low","annual_cost":16242.2}
+{"application":"Case Management","software":"Java 8","vendor":"Oracle","end_of_support":"2026-12-31T00:00:00Z","criticality":"Critical","annual_cost":38130.5}
+{"application":"Data Warehouse","software":"Node.js 18","vendor":"OpenJS","end_of_support":"2025-04-30T00:00:00Z","criticality":"Critical","annual_cost":20337.7}
+{"application":"Field Mobile","software":"Tomcat 9","vendor":"Apache","end_of_support":"2027-03-31T00:00:00Z","criticality":"High","annual_cost":11012.6}
+{"application":"Field Mobile","software":"RHEL 7","vendor":"Red Hat","end_of_support":"2024-06-30T00:00:00Z","criticality":"Low","annual_cost":6994.3}
+{"application":"Finance Ledger","software":"RHEL 7","vendor":"Red Hat","end_of_support":"2024-06-30T00:00:00Z","criticality":"Medium","annual_cost":21867.7}
+{"application":"Grants System","software":"Windows Server 2016","vendor":"Microsoft","end_of_support":"2027-01-12T00:00:00Z","criticality":"Critical","annual_cost":22.8}
+{"application":"Case Management","software":"Tomcat 9","vendor":"Apache","end_of_support":"2027-03-31T00:00:00Z","criticality":"Critical","annual_cost":49328.5}
+{"application":"HR Self Service","software":"RHEL 7","vendor":"Red Hat","end_of_support":"2024-06-30T00:00:00Z","criticality":"High","annual_cost":16171}
+{"application":"Identity Gateway","software":"Node.js 18","vendor":"OpenJS","end_of_support":"2025-04-30T00:00:00Z","criticality":"Low","annual_cost":35499.6}
+{"application":"Asset Register","software":"RHEL 7","vendor":"Red Hat","end_of_support":"2024-06-30T00:00:00Z","criticality":"High","annual_cost":39668.3}
+{"application":"Case Management","software":"SQL Server 2017","vendor":"Microsoft","end_of_support":"2027-10-12T00:00:00Z","criticality":"High","annual_cost":13019.2}
+{"application":"Contact Centre","software":"Node.js 18","vendor":"OpenJS","end_of_support":"2025-04-30T00:00:00Z","criticality":"Medium","annual_cost":27035}
+{"application":"Field Mobile","software":"Node.js 18","vendor":"OpenJS","end_of_support":"2025-04-30T00:00:00Z","criticality":"Critical","annual_cost":32210.1}
+{"application":"Data Warehouse","software":"Python 3.9","vendor":"PSF","end_of_support":"2025-10-31T00:00:00Z","criticality":"Medium","annual_cost":34448.8}
+{"application":"Scheduling","software":"SQL Server 2017","vendor":"Microsoft","end_of_support":"2027-10-12T00:00:00Z","criticality":"Low","annual_cost":24957.8}
+{"application":"Scheduling","software":"Python 3.9","vendor":"PSF","end_of_support":"2025-10-31T00:00:00Z","criticality":"Low","annual_cost":43298.9}
+{"application":"Field Mobile","software":"IIS 10","vendor":"Microsoft","end_of_support":"2027-01-12T00:00:00Z","criticality":"Critical","annual_cost":21915.9}
+{"application":"Case Management","software":"Node.js 18","vendor":"OpenJS","end_of_support":"2025-04-30T00:00:00Z","criticality":"Critical","annual_cost":17102.7}
+{"application":"Data Warehouse","software":"Ubuntu 20.04","vendor":"Canonical","end_of_support":"2025-05-31T00:00:00Z","criticality":"Low","annual_cost":18130.9}
+{"application":"Identity Gateway","software":"RHEL 7","vendor":"Red Hat","end_of_support":"2024-06-30T00:00:00Z","criticality":"Medium","annual_cost":26337.7}
+{"application":"Payroll","software":"Java 8","vendor":"Oracle","end_of_support":"2026-12-31T00:00:00Z","criticality":"High","annual_cost":15256.6}
+{"application":"Identity Gateway","software":"Python 3.9","vendor":"PSF","end_of_support":"2025-10-31T00:00:00Z","criticality":"Medium","annual_cost":29000}
+{"application":"Customer Portal","software":"Tomcat 9","vendor":"Apache","end_of_support":"2027-03-31T00:00:00Z","criticality":"Low","annual_cost":32507.1}
+{"application":"Grants System","software":"Ubuntu 20.04","vendor":"Canonical","end_of_support":"2025-05-31T00:00:00Z","criticality":"High","annual_cost":2041.4}
+{"application":"Finance Ledger","software":"PostgreSQL 13","vendor":"PostgreSQL","end_of_support":"2025-11-13T00:00:00Z","criticality":"Medium","annual_cost":22361.9}
+{"application":"Contact Centre","software":"Java 8","vendor":"Oracle","end_of_support":"2026-12-31T00:00:00Z","criticality":"High","annual_cost":660.5}
+{"application":"Case Management","software":"Oracle DB 19c","vendor":"Oracle","end_of_support":"2027-04-30T00:00:00Z","criticality":"High","annual_cost":38491.2}
+{"application":"Scheduling","software":"RHEL 7","vendor":"Red Hat","end_of_support":"2024-06-30T00:00:00Z","criticality":"High","annual_cost":5531.2}
+{"application":"Grants System","software":"SQL Server 2017","vendor":"Microsoft","end_of_support":"2027-10-12T00:00:00Z","criticality":"Medium","annual_cost":49079.4}
+{"application":"Procurement","software":"Python 3.9","vendor":"PSF","end_of_support":"2025-10-31T00:00:00Z","criticality":"Medium","annual_cost":34265.5}
+{"application":"Asset Register","software":"IIS 10","vendor":"Microsoft","end_of_support":"2027-01-12T00:00:00Z","criticality":"Medium","annual_cost":27365.1}
+{"application":"Procurement","software":"IIS 10","vendor":"Microsoft","end_of_support":"2027-01-12T00:00:00Z","criticality":"Low","annual_cost":32849.8}
+{"application":"HR Self Service","software":"Python 3.9","vendor":"PSF","end_of_support":"2025-10-31T00:00:00Z","criticality":"Medium","annual_cost":9955.8}
+{"application":"Procurement","software":"Node.js 18","vendor":"OpenJS","end_of_support":"2025-04-30T00:00:00Z","criticality":"High","annual_cost":37691}
+{"application":"Payroll","software":"Windows Server 2016","vendor":"Microsoft","end_of_support":"2027-01-12T00:00:00Z","criticality":"High","annual_cost":34408.8}
+{"application":"Asset Register","software":".NET 6","vendor":"Microsoft","end_of_support":"2024-11-12T00:00:00Z","criticality":"Medium","annual_cost":7883.3}
+{"application":"Identity Gateway","software":"IIS 10","vendor":"Microsoft","end_of_support":"2027-01-12T00:00:00Z","criticality":"Low","annual_cost":47158.5}
+{"application":"Customer Portal","software":"Python 3.9","vendor":"PSF","end_of_support":"2025-10-31T00:00:00Z","criticality":"High","annual_cost":22923.7}
+{"application":"HR Self Service","software":".NET 6","vendor":"Microsoft","end_of_support":"2024-11-12T00:00:00Z","criticality":"Critical","annual_cost":4338.5}
+{"application":"Procurement","software":".NET 6","vendor":"Microsoft","end_of_support":"2024-11-12T00:00:00Z","criticality":"Medium","annual_cost":2965.8}
+{"application":"Customer Portal","software":"RHEL 7","vendor":"Red Hat","end_of_support":"2024-06-30T00:00:00Z","criticality":"Medium","annual_cost":3258.7}
+{"application":"Contact Centre","software":"IIS 10","vendor":"Microsoft","end_of_support":"2027-01-12T00:00:00Z","criticality":"Medium","annual_cost":28143.2}
+{"application":"Case Management","software":"RHEL 7","vendor":"Red Hat","end_of_support":"2024-06-30T00:00:00Z","criticality":"Critical","annual_cost":1621.4}
+{"application":"Document Store","software":"RHEL 7","vendor":"Red Hat","end_of_support":"2024-06-30T00:00:00Z","criticality":"Low","annual_cost":37752.9}
+{"application":"Field Mobile","software":"Java 8","vendor":"Oracle","end_of_support":"2026-12-31T00:00:00Z","criticality":"High","annual_cost":46273.3}
+{"application":"Procurement","software":"Tomcat 9","vendor":"Apache","end_of_support":"2027-03-31T00:00:00Z","criticality":"Medium","annual_cost":30388.8}
+{"application":"Field Mobile","software":"PostgreSQL 13","vendor":"PostgreSQL","end_of_support":"2025-11-13T00:00:00Z","criticality":"Medium","annual_cost":17944.1}

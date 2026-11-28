@@ -1,0 +1,26 @@
+{
+  "name": "osd-vega-harness",
+  "version": "1.0.0",
+  "description": "Reusable test harness for OpenSearch Dashboards Vega and Vega-Lite visualisations, across several OSD versions.",
+  "license": "MIT",
+  "private": true,
+  "bin": {
+    "harness": "bin/harness"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "self-test": "node src/cli.js check --project examples/demo"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "hjson": "^3.2.2",
+    "pixelmatch": "^5.3.0",
+    "playwright": "^1.48.0",
+    "pngjs": "^7.0.0",
+    "vega": "^5.25.0",
+    "vega-lite-v4": "npm:vega-lite@4.17.0",
+    "vega-lite-v5": "npm:vega-lite@^5.6.0"
+  }
+}
