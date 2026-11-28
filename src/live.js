@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const { listSpecs, parseSpecText } = require('./spec');
-const { specSettings } = require('./config');
+const { specSettings, baselineEnv } = require('./config');
 const { OSD_URL, osdStatus } = require('./stack');
 const { loadData } = require('./opensearch');
 const { writeReport } = require('./report');
@@ -144,7 +144,7 @@ async function runLive(cfg, version, { only, skipLoad = false } = {}) {
   }
 
   const outDir = path.join(cfg.abs('reportsDir'), `live-${version}`);
-  const baseDir = path.join(cfg.abs('baselinesDir'), version);
+  const baseDir = path.join(cfg.abs('baselinesDir'), baselineEnv(), version);
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(outDir, { recursive: true });
 
@@ -260,7 +260,7 @@ async function runLive(cfg, version, { only, skipLoad = false } = {}) {
 function approve(cfg, version, { only } = {}) {
   const outDir = path.join(cfg.abs('reportsDir'), `live-${version}`);
   if (!fs.existsSync(outDir)) throw new Error(`No live results for ${version} yet. Run "harness live ${version}" first.`);
-  const baseDir = path.join(cfg.abs('baselinesDir'), version);
+  const baseDir = path.join(cfg.abs('baselinesDir'), baselineEnv(), version);
   fs.mkdirSync(baseDir, { recursive: true });
   const files = fs.readdirSync(outDir).filter((f) => f.endsWith('.png') && !/\.(baseline|diff)\.png$/.test(f));
   let n = 0;

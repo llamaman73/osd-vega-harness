@@ -6,6 +6,14 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      approve:
+        description: Accept the demo's screenshots as the new baselines
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
 
 jobs:
   unit:
@@ -22,6 +30,7 @@ jobs:
     name: Demo project
     uses: ./.github/workflows/vega-tests.yml
     with:
-      project-path: .harness/examples/demo
+      project-path: examples/demo
       harness-repo: ${{ github.repository }}
       harness-ref: ${{ github.sha }}
+      approve: ${{ inputs.approve == true }}

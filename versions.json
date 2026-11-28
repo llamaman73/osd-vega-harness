@@ -1,13 +1,33 @@
 {
-  "_readme": "OpenSearch Dashboards versions the harness knows about. 'pinned' versions are always available. 'tracked' is maintained automatically by the weekly 'Check for new OSD versions' workflow: the latest patch of each minor release from 'trackFrom' upwards, keeping the newest 'keepMinors'. 'families' says which Vega-Lite library each OSD line bundles.",
-  "pinned": ["1.3.15", "3.6.0"],
+  "_readme": "OpenSearch Dashboards versions the harness knows about. 'pinned' versions are always available. 'tracked' is maintained automatically by the weekly 'Check for new OSD versions' workflow: the latest patch of each minor release from 'trackFrom' upwards, keeping the newest 'keepMinors'. 'families' says which Vega-Lite library each OSD line bundles. 'missingFunctions' lists Vega expression functions that a line of OSD does not support (found by live tests); specs using them are flagged by 'harness check'.",
+  "pinned": [
+    "1.3.15",
+    "3.6.0"
+  ],
   "trackFrom": "3.8.0",
   "keepMinors": 3,
-  "tracked": ["3.8.0"],
+  "tracked": [
+    "3.8.0"
+  ],
   "families": [
-    { "prefix": "1.", "vegaLite": "v4", "note": "OSD 1.x bundles Vega 5 + Vega-Lite 4.17" },
-    { "prefix": "2.", "vegaLite": "v5", "note": "OSD 2.5+ bundles Vega 5 + Vega-Lite 5.x" },
-    { "prefix": "3.", "vegaLite": "v5", "note": "OSD 3.x bundles Vega 5 + Vega-Lite 5.x" }
+    {
+      "prefix": "1.",
+      "vegaLite": "v4",
+      "note": "OSD 1.x bundles Vega 5 + Vega-Lite 4.17",
+      "missingFunctions": [
+        "pluck"
+      ]
+    },
+    {
+      "prefix": "2.",
+      "vegaLite": "v5",
+      "note": "OSD 2.5+ bundles Vega 5 + Vega-Lite 5.x"
+    },
+    {
+      "prefix": "3.",
+      "vegaLite": "v5",
+      "note": "OSD 3.x bundles Vega 5 + Vega-Lite 5.x"
+    }
   ],
   "lastChecked": null
 }

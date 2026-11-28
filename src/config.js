@@ -111,7 +111,14 @@ function panelPixels(cfg, panel) {
   };
 }
 
+// Screenshots differ slightly between machines (fonts), so each environment keeps its own
+// approved set: baselines/ci/<version> for GitHub Actions, baselines/local/<version> elsewhere.
+function baselineEnv() {
+  return process.env.HARNESS_ENV || (process.env.GITHUB_ACTIONS === 'true' ? 'ci' : 'local');
+}
+
 module.exports = {
+  baselineEnv,
   HARNESS_ROOT, DEFAULTS, loadVersions, loadProject, expandVersions, familyFor,
   compareVersions, specSettings, panelPixels, readJson
 };

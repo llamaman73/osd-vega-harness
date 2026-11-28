@@ -17,6 +17,10 @@ on:
         description: Also test in real OpenSearch Dashboards (slower)
         type: boolean
         default: true
+      approve:
+        description: Accept this run's screenshots as the new baselines and commit them
+        type: boolean
+        default: false
       harness-repo:
         description: Where the harness lives
         type: string
@@ -91,9 +95,27 @@ jobs:
       - name: Start OpenSearch + OSD ${{ matrix.version }}
         run: node .harness/src/cli.js up "${{ matrix.version }}"
       - name: Test each spec in a real dashboard
+        continue-on-error: ${{ inputs.approve }}
         env:
           PROJECT: ${{ inputs.project-path }}
         run: node .harness/src/cli.js live --project "$PROJECT"
+      - name: Approve and commit the screenshots
+        if: ${{ inputs.approve && !cancelled() }}
+        env:
+          PROJECT: ${{ inputs.project-path }}
+          V: ${{ matrix.version }}
+        run: |
+          node .harness/src/cli.js approve "$V" --project "$PROJECT"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$PROJECT/baselines/ci/$V"
+          if git diff --cached --quiet; then echo "Screenshots unchanged."; exit 0; fi
+          git commit -m "Approve screenshots for OSD $V"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase --quiet && git push --quiet; then echo "Committed."; exit 0; fi
+            sleep $((RANDOM % 10 + 3))
+          done
+          echo "Could not push the screenshots."; exit 1
       - name: Show OSD logs if something went wrong
         if: ${{ failure() }}
         run: node .harness/src/cli.js logs

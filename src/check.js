@@ -55,7 +55,8 @@ async function runCheck(cfg, { versions: requested, only } = {}) {
     const missing = sources.filter((src) => !src.emsfile && !(src.name in base)).map((src) => src.name);
 
     for (const [family, famVersions] of Object.entries(groupByFamily(specVersions, allVersions))) {
-      const fam = { family, versions: famVersions, lint: lint(spec, { vegaLiteFamily: family, osdVersion: famVersions.join('/') }), cases: [] };
+      const missingFunctions = [...new Set(famVersions.flatMap((v) => familyFor(v, allVersions).missingFunctions || []))];
+      const fam = { family, versions: famVersions, lint: lint(spec, { vegaLiteFamily: family, osdVersion: famVersions.join('/'), missingFunctions }), cases: [] };
       entry.families.push(fam);
       log.info(`Vega-Lite ${family} (OSD ${famVersions.join(', ')})`);
       for (const f of fam.lint) log.finding(f);

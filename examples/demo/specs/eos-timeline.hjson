@@ -34,6 +34,14 @@
         {type: "formula", as: "label", expr: "(datum._source.application || 'Unknown application') + ' - ' + (datum._source.software || 'Unknown software')"}
       ]
     }
+    {
+      // Earliest and latest date, for the time axis. (pluck() would be shorter, but OSD 1.x does not have it.)
+      name: range
+      source: docs
+      transform: [
+        {type: "aggregate", fields: ["date", "date"], ops: ["min", "max"], as: ["lo", "hi"]}
+      ]
+    }
   ]
 
   scales: [
@@ -43,7 +51,7 @@
       range: "width"
       nice: true
       // With no data, fall back to a fixed range rather than an infinite one.
-      domain: {signal: "nDocs > 0 ? extent(pluck(data('docs'), 'date')) : [datetime(2025, 0, 1), datetime(2028, 0, 1)]"}
+      domain: {signal: "nDocs > 0 ? [data('range')[0].lo, data('range')[0].hi] : [datetime(2025, 0, 1), datetime(2028, 0, 1)]"}
     }
     {
       name: y

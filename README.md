@@ -78,9 +78,14 @@ offers a link to port **5601**: that is a full OSD 3.6.0, with Dev Tools, where 
 `[harness]` dashboards yourself. Then:
 
 ```bash
-harness approve 3.6.0 --project examples/demo   # accept the screenshots
+harness approve 3.6.0 --project examples/demo   # accept the screenshots taken in this Codespace
 harness down                                    # stop OpenSearch
 ```
+
+Screenshots taken in a Codespace and in GitHub Actions differ slightly (different fonts), so each keeps
+its own approved set: `baselines/local/<version>` and `baselines/ci/<version>`. To approve the
+GitHub Actions set, go to **Actions > Harness self-test** (or **Test dashboards** in a project) >
+**Run workflow**, tick **approve**, and run. It tests every version and saves the screenshots for you.
 
 ---
 
@@ -114,6 +119,7 @@ Codespace starts it fetches the latest harness and `harness` just works.
    offline sample data in `fixtures/`.
 4. `harness check`: fix anything red, then look at the report (`harness serve`).
 5. `harness live 3.6.0`, then `harness approve 3.6.0` once the screenshots look right.
+   For the automatic GitHub runs, approve once from **Actions > Test dashboards > Run workflow > approve**.
 6. Commit and push. GitHub Actions then reruns everything, on every version, on every change,
    and every week, and the results appear under the repo's **Actions** tab (reports and screenshots
    are attached to each run as downloadable "artifacts").
@@ -177,8 +183,12 @@ Use `harness generate` for synthetic data. If a project must hold anything sensi
 - **Your hosted platform is not identical.** Horizzon (or any hosted OSD) may add plugins, security,
   Workspaces or custom settings that a plain OSD does not have. The harness should catch the large
   majority of problems before you upload, but a final look on the real platform is still wise.
-- **Screenshots compare like with like.** Baselines made in Codespaces and in GitHub Actions use the
-  same Linux and browser, so they match. Pictures from a Mac or Windows machine will differ slightly.
+- **Screenshots compare like with like.** Codespaces and GitHub Actions render fonts slightly
+  differently, so each keeps its own approved screenshots (`baselines/local` and `baselines/ci`).
+- **Offline drawing uses current Vega 5.** Older OSD lines bundle older Vega, which lacks some
+  functions (OSD 1.x has no `pluck()`, for example). Known gaps are listed in `versions.json`
+  (`missingFunctions`) and flagged by `harness check`; anything new is caught by the live test, and
+  can then be added to that list so the fast check catches it next time.
 - **Offline drawing is an approximation of OSD.** OSD-only functions (`kibanaAddFilter`,
   `opensearchDashboardsSetTimeFilter`, ...) are stubbed out offline, and map layers are skipped.
   Step 3 uses the real thing.

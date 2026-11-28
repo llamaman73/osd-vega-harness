@@ -1,5 +1,6 @@
 # Runs the shared OSD Vega harness on this project's specs.
-# Runs on every change, on demand (Actions tab > "Test dashboards" > Run workflow),
+# Runs on every change, on demand (Actions tab > "Test dashboards" > Run workflow;
+# tick "approve" to accept the screenshots),
 # and every Tuesday so new OSD versions are tested even when nothing here changed.
 name: Test dashboards
 
@@ -12,8 +13,16 @@ on:
         description: "Only these OSD versions, e.g. 3.6.0 (blank = all in harness.config.json)"
         required: false
         default: ""
+      approve:
+        description: Accept this run's screenshots as correct and save them
+        type: boolean
+        default: false
   schedule:
     - cron: "41 6 * * 2"
+
+# Needed so "approve" can save screenshots back into this repository.
+permissions:
+  contents: write
 
 jobs:
   test:
@@ -21,3 +30,4 @@ jobs:
     with:
       project-path: "."
       versions: ${{ inputs.versions || '' }}
+      approve: ${{ inputs.approve == true }}

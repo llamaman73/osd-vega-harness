@@ -162,3 +162,13 @@ test('getPath reads dotted paths', () => {
   assert.equal(getPath(aggResponse, 'aggregations.sw.buckets').length, 3);
   assert.equal(getPath(aggResponse, 'aggregations.none.buckets'), undefined);
 });
+
+test('lint flags Vega functions a given OSD line does not have', () => {
+  const s = vegaSpec();
+  s.scales = [{ name: 'x', domain: { signal: "extent(pluck(data('docs'), 'date'))" } }];
+  const on1 = lint(s, { vegaLiteFamily: 'v4', osdVersion: '1.3.15', missingFunctions: ['pluck'] });
+  assert.ok(on1.some((f) => f.rule === 'function-not-in-osd' && f.level === 'error'));
+  assert.ok(!lint(s, { vegaLiteFamily: 'v5', missingFunctions: [] }).some((f) => f.rule === 'function-not-in-osd'));
+  s.scales[0].domain.signal = "extent(myplucker)";
+  assert.ok(!lint(s, { missingFunctions: ['pluck'] }).some((f) => f.rule === 'function-not-in-osd'));
+});

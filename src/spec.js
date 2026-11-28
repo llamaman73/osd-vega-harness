@@ -102,7 +102,7 @@ function setPath(obj, dotted, value) {
 }
 
 // Checks that run without OpenSearch. Each finding: { level: error|warn|info, rule, message, where }.
-function lint(spec, { vegaLiteFamily = 'v5', osdVersion = null } = {}) {
+function lint(spec, { vegaLiteFamily = 'v5', osdVersion = null, missingFunctions = [] } = {}) {
   const out = [];
   const add = (level, rule, message, where = '') => out.push({ level, rule, message, where });
   const schema = schemaInfo(spec);
@@ -169,6 +169,15 @@ function lint(spec, { vegaLiteFamily = 'v5', osdVersion = null } = {}) {
       add('warn', 'no-format-property', 'Document (hits) queries usually need format: { property: "hits.hits" }.', where);
     } else if (String(prop).startsWith('aggregations')) {
       add('error', 'property-aggs-without-aggs', `format.property "${prop}" reads aggregations, but the query has none.`, where);
+    }
+  }
+
+  if (missingFunctions.length) {
+    const text = JSON.stringify(spec);
+    for (const fn of missingFunctions) {
+      if (new RegExp(`\\b${fn}\\s*\\(`).test(text)) {
+        add('error', 'function-not-in-osd', `Uses the Vega function ${fn}(), which OSD ${osdVersion || ''} does not have. The chart will fail there.`.replace('  ', ' '));
+      }
     }
   }
 
