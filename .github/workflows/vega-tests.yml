@@ -62,7 +62,7 @@ jobs:
         run: node .harness/src/cli.js check --project "$PROJECT" ${VERSIONS:+--versions "$VERSIONS"}
       - name: Save the report
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: report-check
           path: ${{ inputs.project-path }}/reports/check
@@ -121,7 +121,7 @@ jobs:
         run: node .harness/src/cli.js logs
       - name: Save screenshots and report
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: report-live-${{ matrix.version }}
           path: ${{ inputs.project-path }}/reports/live-${{ matrix.version }}
