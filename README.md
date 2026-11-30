@@ -124,6 +124,21 @@ Codespace starts it fetches the latest harness and `harness` just works.
    and every week, and the results appear under the repo's **Actions** tab (reports and screenshots
    are attached to each run as downloadable "artifacts").
 
+**Describing a real index** (so the synthetic data matches it):
+
+- *With Dev Tools:* `harness devtools "<index>"` prints requests to paste into Dev Tools
+  (a ready-made copy is in `tools/devtools-profile.txt`).
+- *Without Dev Tools:* run `tools/Get-OsdIndexProfile.ps1` in PowerShell on a machine that can reach
+  OSD or OpenSearch. It sends the same request, and saves the answer to a text file:
+
+  ```powershell
+  .\Get-OsdIndexProfile.ps1 -Index 'dashboard-24-24' -DashboardsUrl 'https://<your OSD address>' -Cookie '<copied from your browser>'
+  ```
+
+  Run `Get-Help .\Get-OsdIndexProfile.ps1 -Full` for every option (password sign-in, straight to
+  OpenSearch, structure only with `-MaxValues 0 -Samples 0`).
+- Either way, `harness import-profile <index> --file <saved answer>` then `harness generate <index>`.
+
 **Per-spec settings** go in `harness.config.json` under `overrides`, for example:
 
 ```json
