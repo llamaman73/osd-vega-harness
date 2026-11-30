@@ -204,14 +204,40 @@ function extractProfile(text) {
     else if (ch === '{') { if (depth === 0) start = i; depth++; }
     else if (ch === '}') { depth--; if (depth === 0 && start >= 0) { try { found.push(JSON.parse(text.slice(start, i + 1))); } catch (e) { /* skip */ } start = -1; } }
   }
-  let profile = null; let mapping = null; let total = null;
-  for (const obj of found) {
+  let profile = null; let mapping = null; let total = null; let fieldList = null;
+  for (let obj of found) {
+    if (obj.rawResponse) obj = obj.rawResponse;            // OSD dashboard search service wraps answers
+    if (Array.isArray(obj.fields) && obj.fields.length && obj.fields[0].name && !obj.docsProfiled) {
+      fieldList = obj.fields;                               // OSD index pattern service field list
+      continue;
+    }
     const p = (obj.aggregations && obj.aggregations.sample && obj.aggregations.sample.profile && obj.aggregations.sample.profile.value) || (obj.fields && obj.docsProfiled != null ? obj : null);
     if (p) { profile = p; total = obj.hits && obj.hits.total ? (obj.hits.total.value ?? obj.hits.total) : obj.totalDocs; continue; }
     const first = Object.values(obj)[0];
     if (!mapping && first && first.mappings) mapping = obj;
   }
+  if (!mapping && fieldList) mapping = mappingFromFieldList(fieldList);
   return { profile, mapping, total };
+}
+
+// Rebuilds a mapping from OSD's index pattern field list (used when the raw mapping is not reachable).
+function mappingFromFieldList(fields) {
+  const properties = {};
+  for (const f of fields) {
+    if (!f.name || f.name.startsWith('_')) continue;
+    const type = (f.esTypes && f.esTypes[0]) || ({ string: 'keyword', number: 'double', date: 'date', boolean: 'boolean', ip: 'ip' }[f.type]) || 'keyword';
+    if (f.subType && f.subType.multi) continue;            // e.g. name.keyword under a text field
+    const parts = f.name.split('.');
+    let node = properties;
+    for (let i = 0; i < parts.length - 1; i++) {
+      node[parts[i]] = node[parts[i]] || { properties: {} };
+      node[parts[i]].properties = node[parts[i]].properties || {};
+      node = node[parts[i]].properties;
+    }
+    const leaf = parts[parts.length - 1];
+    if (!node[leaf]) node[leaf] = { type };
+  }
+  return { 'from-index-pattern': { mappings: { properties } } };
 }
 
 // Turns a profile into values.json hints for `harness generate`.
@@ -246,4 +272,4 @@ function importProfile(cfg, index, file) {
   log.info(`Next: check values.json (remove anything confidential), then "harness generate ${index}".`);
 }
 
-module.exports = { profileBody, devtoolsProfile, devtoolsSpecQueries, runProfile, extractProfile, valuesFromProfile, importProfile, MAP, REDUCE };
+module.exports = { mappingFromFieldList, profileBody, devtoolsProfile, devtoolsSpecQueries, runProfile, extractProfile, valuesFromProfile, importProfile, MAP, REDUCE };

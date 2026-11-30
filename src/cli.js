@@ -30,6 +30,7 @@ Describing real indices (for OSD Dev Tools):
   harness devtools --spec <name>    Print Dev Tools requests that run a spec's own queries (for fixtures)
   harness import-profile <index> --file <pasted.txt>   Turn the pasted result into data/<index>/
   harness profile <index>           Profile an index in the local test OpenSearch
+  harness powershell [--out f.ps1]  Write the PowerShell version (for when Dev Tools is not available)
 
 Projects and versions:
   harness new <folder>              Start a new dashboard project from the template
@@ -147,6 +148,11 @@ async function main() {
       if (!index) throw new Error('Which index? e.g. harness devtools "technology_index*"');
       const text = p.devtoolsProfile(index, { maxValues: Number(args.values ?? 25), samples: Number(args.samples ?? 3) });
       if (args.out) { fs.writeFileSync(args.out, text); log.ok(`Written to ${args.out}`); } else console.log(text);
+      return 0;
+    }
+    case 'powershell': {
+      const text = require('./powershell').buildPowerShell();
+      if (args.out) { fs.writeFileSync(args.out, text); log.ok(`Written to ${args.out}`); } else process.stdout.write(text);
       return 0;
     }
     case 'profile': {

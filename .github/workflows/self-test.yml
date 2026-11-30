@@ -80,3 +80,69 @@ jobs:
           '
       - if: ${{ failure() }}
         run: node src/cli.js logs
+
+  powershell:
+    name: PowerShell profile on OSD ${{ matrix.version }}
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ${{ fromJSON(needs.plan.outputs.versions) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: node src/cli.js up "${{ matrix.version }}"
+      - run: node src/cli.js load --project examples/demo
+      - name: Straight to OpenSearch
+        shell: pwsh
+        run: ./tools/Get-OsdIndexProfile.ps1 -Index demo_software -OpenSearchUrl http://localhost:9200 -OutFile direct.txt
+      - name: Through the Dev Tools service in OSD
+        shell: pwsh
+        run: ./tools/Get-OsdIndexProfile.ps1 -Index demo_software -DashboardsUrl http://localhost:5601 -Mode Console -OutFile console.txt
+      - name: Through the dashboard search service in OSD
+        shell: pwsh
+        run: ./tools/Get-OsdIndexProfile.ps1 -Index demo_software -DashboardsUrl http://localhost:5601 -Mode Search -OutFile search.txt
+      - name: Automatic choice
+        shell: pwsh
+        run: ./tools/Get-OsdIndexProfile.ps1 -Index 'demo_*' -DashboardsUrl http://localhost:5601 -OutFile auto.txt
+      - name: Check every result imports correctly
+        run: |
+          node test/ci-check-profile.js direct.txt direct
+          node test/ci-check-profile.js console.txt console
+          node test/ci-check-profile.js search.txt search
+          node test/ci-check-profile.js auto.txt auto
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: powershell-profiles-${{ matrix.version }}
+          path: "*.txt"
+          if-no-files-found: ignore
+
+  windows-powershell:
+    name: Windows PowerShell 5.1 compatibility
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse the script with Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          $PSVersionTable.PSVersion
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("$PWD\tools\Get-OsdIndexProfile.ps1", [ref]$null, [ref]$errors) | Out-Null
+          if ($errors.Count) { $errors | ForEach-Object { Write-Host $_.Message }; exit 1 }
+          Write-Host 'Parses cleanly in Windows PowerShell 5.1'
+      - name: Run it against an unreachable server (must fail politely and still save a file)
+        shell: powershell
+        run: |
+          & .\tools\Get-OsdIndexProfile.ps1 -Index demo_software -OpenSearchUrl 'https://127.0.0.1:1' -SkipCertificateCheck -OutFile out.txt
+          $code = $LASTEXITCODE
+          if (-not (Test-Path out.txt)) { Write-Host 'No output file'; exit 1 }
+          $text = Get-Content out.txt -Raw
+          if ($text -notmatch '# FAILED:') { Write-Host 'Expected FAILED lines'; exit 1 }
+          if ($code -ne 1) { Write-Host "Expected exit code 1, got $code"; exit 1 }
+          Write-Host 'Behaves correctly in Windows PowerShell 5.1'
+          exit 0

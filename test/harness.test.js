@@ -216,3 +216,31 @@ test('generator follows ranges and null rates from a profile', () => {
   assert.ok(docs.every((d) => d.eos.startsWith('2025')));
   assert.ok(docs.every((d) => [1, 2, 3].includes(d.n)));
 });
+
+test('PowerShell script in tools/ is up to date with the generator', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const { buildPowerShell } = require('../src/powershell');
+  const committed = fs.readFileSync(path.join(__dirname, '..', 'tools', 'Get-OsdIndexProfile.ps1'), 'utf8');
+  assert.equal(committed, buildPowerShell(), 'run: node src/cli.js powershell --out tools/Get-OsdIndexProfile.ps1');
+});
+
+test('profile import understands the OSD search-service route', () => {
+  const { extractProfile } = require('../src/profile');
+  const fieldsAnswer = JSON.stringify({ fields: [
+    { name: '_id', type: 'string', esTypes: ['_id'] },
+    { name: 'app', type: 'string', esTypes: ['text'] },
+    { name: 'app.keyword', type: 'string', esTypes: ['keyword'], subType: { multi: { parent: 'app' } } },
+    { name: 'owner.team', type: 'string', esTypes: ['keyword'] },
+    { name: 'eos', type: 'date', esTypes: ['date'] }
+  ] });
+  const searchAnswer = JSON.stringify({ rawResponse: { hits: { total: { value: 9 } }, aggregations: { sample: { profile: { value: { docsProfiled: 9, fields: { app: { count: 9, nulls: 0 } } } } } } } });
+  const r = extractProfile(`# 2. Field definitions\n${fieldsAnswer}\n# 3. profile\n${searchAnswer}`);
+  assert.equal(r.total, 9);
+  assert.equal(r.profile.docsProfiled, 9);
+  const props = r.mapping['from-index-pattern'].mappings.properties;
+  assert.deepEqual(props.app, { type: 'text' });
+  assert.deepEqual(props.owner, { properties: { team: { type: 'keyword' } } });
+  assert.equal(props.eos.type, 'date');
+  assert.equal(props._id, undefined);
+});
