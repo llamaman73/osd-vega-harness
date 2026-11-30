@@ -43,7 +43,7 @@ jobs:
           repository: ${{ inputs.harness-repo }}
           ref: ${{ inputs.harness-ref }}
           path: .harness
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Install harness
@@ -84,7 +84,7 @@ jobs:
           repository: ${{ inputs.harness-repo }}
           ref: ${{ inputs.harness-ref }}
           path: .harness
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Install harness and browser
