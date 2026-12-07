@@ -7,7 +7,9 @@
   "trackFrom": "3.8.0",
   "keepMinors": 3,
   "tracked": [
-    "3.8.0"
+    "3.8.0",
+    "3.9.0",
+    "3.10.0"
   ],
   "families": [
     {
@@ -29,5 +31,5 @@
       "note": "OSD 3.x bundles Vega 5 + Vega-Lite 5.x"
     }
   ],
-  "lastChecked": null
+  "lastChecked": "2026-12-07"
 }
