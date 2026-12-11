@@ -26,11 +26,15 @@ Sample data:
 
 Describing real indices (for OSD Dev Tools):
   harness devtools <index>          Print Dev Tools requests that profile an index (paste, run, copy result)
-      [--values 25] [--samples 3]   ...how many common values per field / example documents (0 = none)
+      [--values 25] [--samples 3] [--type-field objectType] [--keep-enums 12] [--real-values]
+                                    common values per field / example objects per type / which field
+                                    holds the type / keep fields with this few values / switch off
+                                    anonymising (only where real values may be shared)
   harness devtools --spec <name>    Print Dev Tools requests that run a spec's own queries (for fixtures)
   harness import-profile <index> --file <pasted.txt>   Turn the pasted result into data/<index>/
   harness profile <index>           Profile an index in the local test OpenSearch
   harness powershell [--out f.ps1]  Write the PowerShell version (for when Dev Tools is not available)
+                                    (devtools and profile take the same --values ... --real-values options)
 
 Projects and versions:
   harness new <folder>              Start a new dashboard project from the template
@@ -56,6 +60,16 @@ function parseArgs(argv) {
     } else args._.push(a);
   }
   return args;
+}
+
+function profileOptions(args) {
+  const o = {};
+  if (args.values !== undefined) o.maxValues = Number(args.values);
+  if (args.samples !== undefined) o.samplesPerType = Number(args.samples);
+  if (typeof args['type-field'] === 'string') o.typeField = args['type-field'];
+  if (args['keep-enums'] !== undefined) o.keepEnumsUpTo = Number(args['keep-enums']);
+  if (args['real-values']) o.anonymise = false;
+  return o;
 }
 
 const list = (v) => (typeof v === 'string' ? v.split(',').map((s) => s.trim()).filter(Boolean) : undefined);
@@ -146,7 +160,7 @@ async function main() {
       if (args.spec) { console.log(p.devtoolsSpecQueries(project(), args.spec)); return 0; }
       const index = args._[1];
       if (!index) throw new Error('Which index? e.g. harness devtools "technology_index*"');
-      const text = p.devtoolsProfile(index, { maxValues: Number(args.values ?? 25), samples: Number(args.samples ?? 3) });
+      const text = p.devtoolsProfile(index, profileOptions(args));
       if (args.out) { fs.writeFileSync(args.out, text); log.ok(`Written to ${args.out}`); } else console.log(text);
       return 0;
     }
@@ -158,7 +172,7 @@ async function main() {
     case 'profile': {
       if (!args._[1]) throw new Error('Which index? e.g. harness profile demo_software');
       let cfg = null; try { cfg = project(); } catch (e) { /* print only */ }
-      const out = await require('./profile').runProfile(cfg, args._[1], { maxValues: Number(args.values ?? 25), save: !!cfg });
+      const out = await require('./profile').runProfile(cfg, args._[1], { save: !!cfg, ...profileOptions(args) });
       if (!cfg || args.print) console.log(JSON.stringify(out, null, 2));
       return 0;
     }

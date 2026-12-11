@@ -1,16 +1,28 @@
 # ---- OSD Vega harness: profile of YOUR_INDEX* ----
 # Select everything below (Ctrl+A), press the green play button, then copy the whole
 # response panel (click in it, Ctrl+A, Ctrl+C). Paste it into a file or into the chat.
-# Common values are listed (up to 25 per field). For structure only, change
-# "maxValues" to 0 and delete the last request (sample documents).
+#
+# The answer describes the structure of the index and gives a few example objects of
+# each type. Real values are replaced on the server before the answer is sent:
+#   text      -> "<field> <n>" (the same value always gets the same stand-in, so links still match)
+#   numbers   -> scaled by a hidden factor per field; small whole numbers (-10..10) kept
+#   dates, true/false, field names, object type names and fields with few distinct
+#   values (status, lifecycle...) are kept.
+#
+# Settings (in "params" below):
+#   maxValues 25       common values listed per field (0 = none)
+#   samplesPerType 3   example objects per type (0 = none)
+#   typeField ""     field holding the object type ("" = find it automatically)
+#   keepEnumsUpTo 6   fields with this many distinct values or fewer are kept as they are (0 = none)
+#   anonymise true     set to false ONLY if the real values may be shared
 
 # 1. Which indices match, and how big they are
 GET _cat/indices/YOUR_INDEX*?v&s=index&h=index,health,docs.count,store.size
 
-# 2. Field definitions
+# 2. Field definitions (structure only, no data)
 GET YOUR_INDEX*/_mapping
 
-# 3. Field-by-field profile of up to 2000 randomly sampled documents per shard
+# 3. Field-by-field profile and example objects, from up to 2000 random documents per shard
 GET YOUR_INDEX*/_search
 {
   "size": 0,
@@ -35,15 +47,21 @@ GET YOUR_INDEX*/_search
         "profile": {
           "scripted_metric": {
             "params": {
-              "maxValues": 25
+              "maxValues": 25,
+              "samplesPerType": 3,
+              "typeField": "",
+              "anonymise": true,
+              "keepEnumsUpTo": 6,
+              "seed": 1
             },
             "init_script": """
-state.f = new HashMap(); state.n = 0;
+state.f = new HashMap(); state.s = new HashMap(); state.n = 0;
 """,
             "map_script": """
 state.n = state.n + 1;
+def src = params['_source'];
 def queue = new ArrayList();
-queue.add(['', params['_source']]);
+queue.add(['', src]);
 int i = 0;
 while (i < queue.size()) {
   def item = queue.get(i);
@@ -90,13 +108,100 @@ while (i < queue.size()) {
     else { s.more = true; }
   }
 }
+if (params.samplesPerType > 0 && src instanceof Map) {
+  List cands = new ArrayList();
+  if (params.typeField != '') { cands.add(params.typeField); }
+  else {
+    for (def k : src.keySet()) {
+      String lk = k.toString().toLowerCase();
+      if (lk.endsWith('type') || lk.endsWith('class') || lk.endsWith('kind') || lk == 'category') { cands.add(k.toString()); }
+    }
+  }
+  cands.add('(all)');
+  for (def c : cands) {
+    def tv = '(all)';
+    if (c != '(all)') {
+      tv = src;
+      for (def part : c.splitOnToken('.')) { tv = tv instanceof Map ? tv.get(part) : null; }
+    }
+    if (tv == null || !(tv instanceof String) || tv.length() > 80) { continue; }
+    def byField = state.s.get(c);
+    if (byField == null) { byField = new HashMap(); state.s.put(c, byField); }
+    def bucket = byField.get(tv);
+    if (bucket == null) {
+      if (byField.size() >= 60) { continue; }
+      bucket = ['n': 0, 'docs': new ArrayList()];
+      byField.put(tv, bucket);
+    }
+    bucket.n = bucket.n + 1;
+    if (bucket.docs.size() < params.samplesPerType) { bucket.docs.add(src); }
+  }
+}
 """,
             "combine_script": """
 return state;
 """,
             "reduce_script": """
+boolean isDateLike(String s) {
+  if (s.length() < 10) { return false; }
+  for (int i = 0; i < 10; i++) {
+    char ch = s.charAt(i);
+    if (i == 4 || i == 7) { if (ch != (char) '-') { return false; } }
+    else if (!Character.isDigit(ch)) { return false; }
+  }
+  return true;
+}
+
+double factor(String p, int seed) {
+  return 0.75 + Math.floorMod(p.hashCode() * 31 + seed, 501) / 1000.0;
+}
+
+def anon(def v, String p, Map ctx) {
+  if (v == null || v instanceof Boolean) { return v; }
+  if (v instanceof Map) {
+    Map m = new TreeMap();
+    for (def e : v.entrySet()) {
+      String k = e.getKey().toString();
+      m.put(k, anon(e.getValue(), p == '' ? k : p + '.' + k, ctx));
+    }
+    return m;
+  }
+  if (v instanceof List) {
+    List l = new ArrayList();
+    for (def x : v) { l.add(anon(x, p + '[]', ctx)); }
+    return l;
+  }
+  Set enums = ctx.get('enums');
+  if (enums.contains(p)) { return v; }
+  if (v instanceof Number) {
+    double f = factor(p, (int) ctx.get('seed'));
+    if (v instanceof Integer || v instanceof Long || v instanceof Short || v instanceof Byte) {
+      long x = ((Number) v).longValue();
+      if (Math.abs(x) <= 10) { return x; }
+      return Math.round(x * f);
+    }
+    return Math.round(((Number) v).doubleValue() * f * 100.0) / 100.0;
+  }
+  String s = v.toString();
+  if (s.length() == 0 || isDateLike(s)) { return s; }
+  Map dict = ctx.get('dict');
+  if (dict.containsKey(s)) { return dict.get(s); }
+  String label = p.replace('[]', '');
+  int dot = label.lastIndexOf('.');
+  if (dot >= 0) { label = label.substring(dot + 1); }
+  Map counters = ctx.get('counters');
+  int n = counters.containsKey(label) ? (int) counters.get(label) + 1 : 1;
+  counters.put(label, n);
+  String out = label + ' ' + n;
+  if (s.length() > 60) { out = out + ' (' + s.length() + ' chars)'; }
+  dict.put(s, out);
+  return out;
+}
+
 Map f = new TreeMap();
+Map sm = new HashMap();
 long n = 0;
+int K = params.samplesPerType;
 for (def st : states) {
   if (st == null) { continue; }
   n = n + st.n;
@@ -123,28 +228,83 @@ for (def st : states) {
     }
     if (s.more) { t.more = true; }
   }
-}
-return ['docsProfiled': n, 'fields': f];
-"""
-          }
+  if (st.s != null) {
+    for (def ce : st.s.entrySet()) {
+      def byField = sm.get(ce.getKey());
+      if (byField == null) { byField = new TreeMap(); sm.put(ce.getKey(), byField); }
+      for (def te : ce.getValue().entrySet()) {
+        def b = byField.get(te.getKey());
+        if (b == null) {
+          if (byField.size() >= 60) { continue; }
+          b = ['n': 0, 'docs': new ArrayList()];
+          byField.put(te.getKey(), b);
         }
+        b.n = b.n + te.getValue().n;
+        for (def d : te.getValue().docs) { if (b.docs.size() < K) { b.docs.add(d); } }
       }
     }
   }
 }
 
-# 4. 3 example documents
-GET YOUR_INDEX*/_search
-{
-  "size": 3,
-  "query": {
-    "function_score": {
-      "query": {
-        "match_all": {}
-      },
-      "random_score": {
-        "seed": 7,
-        "field": "_seq_no"
+String chosen = params.typeField;
+if (chosen == '') {
+  chosen = '(all)';
+  long best = -1;
+  for (def ce : sm.entrySet()) {
+    if (ce.getKey() == '(all)') { continue; }
+    int distinct = ce.getValue().size();
+    long cover = 0;
+    for (def b : ce.getValue().values()) { cover = cover + b.n; }
+    if (distinct >= 2 && distinct < 60 && cover > best) { best = cover; chosen = ce.getKey(); }
+  }
+}
+def groups = sm.containsKey(chosen) ? sm.get(chosen) : new TreeMap();
+
+Set enums = new HashSet();
+for (def e : f.entrySet()) {
+  def s = e.getValue();
+  if (s.values != null && !s.more && s.values.size() > 0 && s.values.size() <= params.keepEnumsUpTo) { enums.add(e.getKey()); }
+}
+if (chosen != '(all)') { enums.add(chosen); }
+Map ctx = ['enums': enums, 'dict': new HashMap(), 'counters': new HashMap(), 'seed': params.seed];
+
+Map samples = new TreeMap();
+Map typeCounts = new TreeMap();
+for (def ge : groups.entrySet()) {
+  typeCounts.put(ge.getKey(), ge.getValue().n);
+  List docs = new ArrayList();
+  for (def d : ge.getValue().docs) { docs.add(params.anonymise ? anon(d, '', ctx) : d); }
+  samples.put(ge.getKey(), docs);
+}
+
+if (params.anonymise) {
+  for (def e : f.entrySet()) {
+    String p = e.getKey();
+    def s = e.getValue();
+    if (enums.contains(p)) { s.anonymised = false; continue; }
+    s.anonymised = true;
+    if (s.types.containsKey('number')) {
+      boolean small = s.min != null && s.max != null && Math.abs(s.min) <= 10 && Math.abs(s.max) <= 10;
+      if (!small) {
+        double fct = factor(p, (int) params.seed);
+        if (s.min != null) { s.min = Math.round(s.min * fct * 100.0) / 100.0; }
+        if (s.max != null) { s.max = Math.round(s.max * fct * 100.0) / 100.0; }
+      }
+      s.values = new HashMap();
+      s.more = true;
+    } else {
+      Map nv = new TreeMap();
+      for (def ve : s.values.entrySet()) { nv.put(anon(ve.getKey(), p, ctx), ve.getValue()); }
+      s.values = nv;
+      if (s.first != null) { s.first = anon(s.first, p, ctx); }
+      if (s.last != null) { s.last = anon(s.last, p, ctx); }
+    }
+  }
+}
+return ['docsProfiled': n, 'anonymised': params.anonymise, 'typeField': chosen, 'typeCounts': typeCounts, 'samples': samples, 'fields': f];
+"""
+          }
+        }
       }
     }
   }

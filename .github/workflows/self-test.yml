@@ -78,6 +78,12 @@ jobs:
             if (!/^20\d\d-/.test(f.end_of_support.first)) fail("date range wrong");
             console.log("Profile OK: " + Object.keys(f).length + " fields, " + p.docsProfiled + " documents");
           '
+      - name: Load the fake-secret test index
+        run: node src/cli.js load --project test/profile-project
+      - name: Anonymised profile with example objects per type (Dev Tools request)
+        run: |
+          node src/cli.js profile profile_objects --print > devtools-anon.txt
+          node test/ci-check-anonymous.js devtools-anon.txt devtools
       - if: ${{ failure() }}
         run: node src/cli.js logs
 
@@ -109,6 +115,20 @@ jobs:
       - name: Automatic choice
         shell: pwsh
         run: ./tools/Get-OsdIndexProfile.ps1 -Index 'demo_*' -DashboardsUrl http://localhost:5601 -OutFile auto.txt
+      - name: Fake-secret index - anonymised, through each route
+        shell: pwsh
+        run: |
+          node src/cli.js load --project test/profile-project
+          ./tools/Get-OsdIndexProfile.ps1 -Index profile_objects -OpenSearchUrl http://localhost:9200 -OutFile anon-direct.txt
+          ./tools/Get-OsdIndexProfile.ps1 -Index profile_objects -DashboardsUrl http://localhost:5601 -Mode Search -OutFile anon-search.txt
+          ./tools/Get-OsdIndexProfile.ps1 -Index profile_objects -DashboardsUrl http://localhost:5601 -Mode Console -OutFile anon-console.txt
+          ./tools/Get-OsdIndexProfile.ps1 -Index profile_objects -OpenSearchUrl http://localhost:9200 -KeepRealValues -OutFile real-direct.txt
+      - name: Check nothing real got out (and that -KeepRealValues really switches it off)
+        run: |
+          node test/ci-check-anonymous.js anon-direct.txt direct
+          node test/ci-check-anonymous.js anon-search.txt search
+          node test/ci-check-anonymous.js anon-console.txt console
+          node test/ci-check-anonymous.js real-direct.txt keep-real --expect-real
       - name: Check every result imports correctly
         run: |
           node test/ci-check-profile.js direct.txt direct

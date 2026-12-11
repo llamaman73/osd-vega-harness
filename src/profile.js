@@ -9,15 +9,19 @@ const path = require('path');
 const { listSpecs, parseSpecText, findDataSources } = require('./spec');
 const log = require('./log');
 
-const INIT = 'state.f = new HashMap(); state.n = 0;';
+const INIT = 'state.f = new HashMap(); state.s = new HashMap(); state.n = 0;';
 
-// Walks each sampled document's _source (objects and arrays included) and records, per field path:
-// count, nulls, value types, min/max (numbers), first/last (short text, e.g. ISO dates),
-// min/max length, and up to maxValues distinct values with counts.
+// Runs once per sampled document. Records, per field path: count, nulls, value types,
+// min/max (numbers), first/last (short text, e.g. ISO dates), min/max length and up to
+// maxValues distinct values. Also keeps up to samplesPerType example documents for each
+// value of every field that looks like an object type (name ends in type/class/kind, or
+// "category"; or the field given in typeField). These raw copies never leave the server:
+// the reduce step anonymises them before the answer is sent.
 const MAP = `
 state.n = state.n + 1;
+def src = params['_source'];
 def queue = new ArrayList();
-queue.add(['', params['_source']]);
+queue.add(['', src]);
 int i = 0;
 while (i < queue.size()) {
   def item = queue.get(i);
@@ -63,13 +67,109 @@ while (i < queue.size()) {
     else if (s.values.size() < params.maxValues) { s.values[str] = 1; }
     else { s.more = true; }
   }
+}
+if (params.samplesPerType > 0 && src instanceof Map) {
+  List cands = new ArrayList();
+  if (params.typeField != '') { cands.add(params.typeField); }
+  else {
+    for (def k : src.keySet()) {
+      String lk = k.toString().toLowerCase();
+      if (lk.endsWith('type') || lk.endsWith('class') || lk.endsWith('kind') || lk == 'category') { cands.add(k.toString()); }
+    }
+  }
+  cands.add('(all)');
+  for (def c : cands) {
+    def tv = '(all)';
+    if (c != '(all)') {
+      tv = src;
+      for (def part : c.splitOnToken('.')) { tv = tv instanceof Map ? tv.get(part) : null; }
+    }
+    if (tv == null || !(tv instanceof String) || tv.length() > 80) { continue; }
+    def byField = state.s.get(c);
+    if (byField == null) { byField = new HashMap(); state.s.put(c, byField); }
+    def bucket = byField.get(tv);
+    if (bucket == null) {
+      if (byField.size() >= 60) { continue; }
+      bucket = ['n': 0, 'docs': new ArrayList()];
+      byField.put(tv, bucket);
+    }
+    bucket.n = bucket.n + 1;
+    if (bucket.docs.size() < params.samplesPerType) { bucket.docs.add(src); }
+  }
 }`.trim();
 
 const COMBINE = 'return state;';
 
+// Runs once, on the server, after all shards answer. Merges the shards' results, picks the
+// field that best identifies object types, and (unless anonymise is false) replaces real values:
+//  - text becomes "<field name> <n>" - the same real value always gets the same stand-in,
+//    so links between objects (ids, relatedTo lists) still line up;
+//  - numbers are scaled by a fixed hidden factor per field (0.75 to 1.25); small whole
+//    numbers (-10..10) such as levels and counts are kept;
+//  - dates, true/false and empty text are kept;
+//  - fields with only a few distinct values (keepEnumsUpTo, e.g. lifecycle status) and the
+//    object type names themselves are kept, as they describe the structure, not the content.
 const REDUCE = `
+boolean isDateLike(String s) {
+  if (s.length() < 10) { return false; }
+  for (int i = 0; i < 10; i++) {
+    char ch = s.charAt(i);
+    if (i == 4 || i == 7) { if (ch != (char) '-') { return false; } }
+    else if (!Character.isDigit(ch)) { return false; }
+  }
+  return true;
+}
+
+double factor(String p, int seed) {
+  return 0.75 + Math.floorMod(p.hashCode() * 31 + seed, 501) / 1000.0;
+}
+
+def anon(def v, String p, Map ctx) {
+  if (v == null || v instanceof Boolean) { return v; }
+  if (v instanceof Map) {
+    Map m = new TreeMap();
+    for (def e : v.entrySet()) {
+      String k = e.getKey().toString();
+      m.put(k, anon(e.getValue(), p == '' ? k : p + '.' + k, ctx));
+    }
+    return m;
+  }
+  if (v instanceof List) {
+    List l = new ArrayList();
+    for (def x : v) { l.add(anon(x, p + '[]', ctx)); }
+    return l;
+  }
+  Set enums = ctx.get('enums');
+  if (enums.contains(p)) { return v; }
+  if (v instanceof Number) {
+    double f = factor(p, (int) ctx.get('seed'));
+    if (v instanceof Integer || v instanceof Long || v instanceof Short || v instanceof Byte) {
+      long x = ((Number) v).longValue();
+      if (Math.abs(x) <= 10) { return x; }
+      return Math.round(x * f);
+    }
+    return Math.round(((Number) v).doubleValue() * f * 100.0) / 100.0;
+  }
+  String s = v.toString();
+  if (s.length() == 0 || isDateLike(s)) { return s; }
+  Map dict = ctx.get('dict');
+  if (dict.containsKey(s)) { return dict.get(s); }
+  String label = p.replace('[]', '');
+  int dot = label.lastIndexOf('.');
+  if (dot >= 0) { label = label.substring(dot + 1); }
+  Map counters = ctx.get('counters');
+  int n = counters.containsKey(label) ? (int) counters.get(label) + 1 : 1;
+  counters.put(label, n);
+  String out = label + ' ' + n;
+  if (s.length() > 60) { out = out + ' (' + s.length() + ' chars)'; }
+  dict.put(s, out);
+  return out;
+}
+
 Map f = new TreeMap();
+Map sm = new HashMap();
 long n = 0;
+int K = params.samplesPerType;
 for (def st : states) {
   if (st == null) { continue; }
   n = n + st.n;
@@ -96,21 +196,101 @@ for (def st : states) {
     }
     if (s.more) { t.more = true; }
   }
+  if (st.s != null) {
+    for (def ce : st.s.entrySet()) {
+      def byField = sm.get(ce.getKey());
+      if (byField == null) { byField = new TreeMap(); sm.put(ce.getKey(), byField); }
+      for (def te : ce.getValue().entrySet()) {
+        def b = byField.get(te.getKey());
+        if (b == null) {
+          if (byField.size() >= 60) { continue; }
+          b = ['n': 0, 'docs': new ArrayList()];
+          byField.put(te.getKey(), b);
+        }
+        b.n = b.n + te.getValue().n;
+        for (def d : te.getValue().docs) { if (b.docs.size() < K) { b.docs.add(d); } }
+      }
+    }
+  }
 }
-return ['docsProfiled': n, 'fields': f];`.trim();
 
-function profileBody({ maxValues = 25, sampleSize = 2000 } = {}) {
+String chosen = params.typeField;
+if (chosen == '') {
+  chosen = '(all)';
+  long best = -1;
+  for (def ce : sm.entrySet()) {
+    if (ce.getKey() == '(all)') { continue; }
+    int distinct = ce.getValue().size();
+    long cover = 0;
+    for (def b : ce.getValue().values()) { cover = cover + b.n; }
+    if (distinct >= 2 && distinct < 60 && cover > best) { best = cover; chosen = ce.getKey(); }
+  }
+}
+def groups = sm.containsKey(chosen) ? sm.get(chosen) : new TreeMap();
+
+Set enums = new HashSet();
+for (def e : f.entrySet()) {
+  def s = e.getValue();
+  if (s.values != null && !s.more && s.values.size() > 0 && s.values.size() <= params.keepEnumsUpTo) { enums.add(e.getKey()); }
+}
+if (chosen != '(all)') { enums.add(chosen); }
+Map ctx = ['enums': enums, 'dict': new HashMap(), 'counters': new HashMap(), 'seed': params.seed];
+
+Map samples = new TreeMap();
+Map typeCounts = new TreeMap();
+for (def ge : groups.entrySet()) {
+  typeCounts.put(ge.getKey(), ge.getValue().n);
+  List docs = new ArrayList();
+  for (def d : ge.getValue().docs) { docs.add(params.anonymise ? anon(d, '', ctx) : d); }
+  samples.put(ge.getKey(), docs);
+}
+
+if (params.anonymise) {
+  for (def e : f.entrySet()) {
+    String p = e.getKey();
+    def s = e.getValue();
+    if (enums.contains(p)) { s.anonymised = false; continue; }
+    s.anonymised = true;
+    if (s.types.containsKey('number')) {
+      boolean small = s.min != null && s.max != null && Math.abs(s.min) <= 10 && Math.abs(s.max) <= 10;
+      if (!small) {
+        double fct = factor(p, (int) params.seed);
+        if (s.min != null) { s.min = Math.round(s.min * fct * 100.0) / 100.0; }
+        if (s.max != null) { s.max = Math.round(s.max * fct * 100.0) / 100.0; }
+      }
+      s.values = new HashMap();
+      s.more = true;
+    } else {
+      Map nv = new TreeMap();
+      for (def ve : s.values.entrySet()) { nv.put(anon(ve.getKey(), p, ctx), ve.getValue()); }
+      s.values = nv;
+      if (s.first != null) { s.first = anon(s.first, p, ctx); }
+      if (s.last != null) { s.last = anon(s.last, p, ctx); }
+    }
+  }
+}
+return ['docsProfiled': n, 'anonymised': params.anonymise, 'typeField': chosen, 'typeCounts': typeCounts, 'samples': samples, 'fields': f];`.trim();
+
+const PROFILE_DEFAULTS = { maxValues: 25, sampleSize: 2000, samplesPerType: 3, typeField: '', anonymise: true, keepEnumsUpTo: 6, seed: 1 };
+
+function profileParams(opts = {}) {
+  const o = { ...PROFILE_DEFAULTS, ...opts };
+  return { maxValues: o.maxValues, samplesPerType: o.samplesPerType, typeField: o.typeField, anonymise: o.anonymise, keepEnumsUpTo: o.keepEnumsUpTo, seed: o.seed };
+}
+
+function profileBody(opts = {}) {
+  const o = { ...PROFILE_DEFAULTS, ...opts };
   return {
     size: 0,
     track_total_hits: true,
     query: { function_score: { query: { match_all: {} }, random_score: { seed: 42, field: '_seq_no' } } },
     aggs: {
       sample: {
-        sampler: { shard_size: sampleSize },
+        sampler: { shard_size: o.sampleSize },
         aggs: {
           profile: {
             scripted_metric: {
-              params: { maxValues },
+              params: opts.paramsPlaceholder || profileParams(o),
               init_script: INIT,
               map_script: MAP,
               combine_script: COMBINE,
@@ -133,30 +313,37 @@ function devtoolsJson(body) {
   return text.replace(/"(@@\d+@@)"/g, (m, id) => `"""\n${scripts[id]}\n"""`);
 }
 
-function devtoolsProfile(index, { maxValues = 25, sampleSize = 2000, samples = 3 } = {}) {
+function devtoolsProfile(index, opts = {}) {
+  const o = { ...PROFILE_DEFAULTS, ...opts };
   const lines = [
     `# ---- OSD Vega harness: profile of ${index} ----`,
     '# Select everything below (Ctrl+A), press the green play button, then copy the whole',
     '# response panel (click in it, Ctrl+A, Ctrl+C). Paste it into a file or into the chat.',
-    `# Common values are listed (up to ${maxValues} per field). For structure only, change`,
-    '# "maxValues" to 0 and delete the last request (sample documents).',
+    '#',
+    '# The answer describes the structure of the index and gives a few example objects of',
+    '# each type. Real values are replaced on the server before the answer is sent:',
+    '#   text      -> "<field> <n>" (the same value always gets the same stand-in, so links still match)',
+    '#   numbers   -> scaled by a hidden factor per field; small whole numbers (-10..10) kept',
+    '#   dates, true/false, field names, object type names and fields with few distinct',
+    '#   values (status, lifecycle...) are kept.',
+    '#',
+    '# Settings (in "params" below):',
+    `#   maxValues ${o.maxValues}       common values listed per field (0 = none)`,
+    `#   samplesPerType ${o.samplesPerType}   example objects per type (0 = none)`,
+    `#   typeField "${o.typeField}"     field holding the object type ("" = find it automatically)`,
+    `#   keepEnumsUpTo ${o.keepEnumsUpTo}   fields with this many distinct values or fewer are kept as they are (0 = none)`,
+    `#   anonymise ${o.anonymise}     set to false ONLY if the real values may be shared`,
     '',
     '# 1. Which indices match, and how big they are',
     `GET _cat/indices/${index}?v&s=index&h=index,health,docs.count,store.size`,
     '',
-    '# 2. Field definitions',
+    '# 2. Field definitions (structure only, no data)',
     `GET ${index}/_mapping`,
     '',
-    `# 3. Field-by-field profile of up to ${sampleSize} randomly sampled documents per shard`,
+    `# 3. Field-by-field profile and example objects, from up to ${o.sampleSize} random documents per shard`,
     `GET ${index}/_search`,
-    devtoolsJson(profileBody({ maxValues, sampleSize }))
+    devtoolsJson(profileBody(o))
   ];
-  if (samples > 0) {
-    lines.push('', `# 4. ${samples} example documents`, `GET ${index}/_search`, JSON.stringify({
-      size: samples,
-      query: { function_score: { query: { match_all: {} }, random_score: { seed: 7, field: '_seq_no' } } }
-    }, null, 2));
-  }
   return lines.join('\n') + '\n';
 }
 
@@ -177,9 +364,9 @@ function devtoolsSpecQueries(cfg, specName) {
 }
 
 // Runs the profile against the local test OpenSearch.
-async function runProfile(cfg, index, { maxValues = 25, save = true } = {}) {
+async function runProfile(cfg, index, { save = true, ...opts } = {}) {
   const { os } = require('./opensearch');
-  const res = await os('POST', `/${encodeURIComponent(index)}/_search`, profileBody({ maxValues }));
+  const res = await os('POST', `/${encodeURIComponent(index)}/_search`, profileBody(opts));
   const profile = res.aggregations.sample.profile.value;
   const total = res.hits.total && (res.hits.total.value ?? res.hits.total);
   const out = { index, totalDocs: total, ...profile };
@@ -268,8 +455,12 @@ function importProfile(cfg, index, file) {
   fs.writeFileSync(path.join(dir, 'profile.json'), JSON.stringify({ index, totalDocs: total, ...profile }, null, 2) + '\n');
   if (mapping) fs.writeFileSync(path.join(dir, 'mapping.json'), JSON.stringify(mapping, null, 2) + '\n');
   fs.writeFileSync(path.join(dir, 'values.json'), JSON.stringify(valuesFromProfile(profile), null, 2) + '\n');
+  if (profile.samples && Object.keys(profile.samples).length) {
+    fs.writeFileSync(path.join(dir, 'samples.json'), JSON.stringify({ typeField: profile.typeField, anonymised: profile.anonymised, typeCounts: profile.typeCounts, samples: profile.samples }, null, 2) + '\n');
+  }
+  if (profile.anonymised === false) log.warn('This profile contains REAL values (it was taken with anonymise switched off). Keep it out of public repositories.');
   log.ok(`Imported ${Object.keys(profile.fields).length} fields for ${index}${mapping ? ' (with mapping)' : ' (no mapping found - add mapping.json)'} into ${path.relative(cfg.dir, dir)}/`);
   log.info(`Next: check values.json (remove anything confidential), then "harness generate ${index}".`);
 }
 
-module.exports = { mappingFromFieldList, profileBody, devtoolsProfile, devtoolsSpecQueries, runProfile, extractProfile, valuesFromProfile, importProfile, MAP, REDUCE };
+module.exports = { PROFILE_DEFAULTS, profileParams, mappingFromFieldList, profileBody, devtoolsProfile, devtoolsSpecQueries, runProfile, extractProfile, valuesFromProfile, importProfile, MAP, REDUCE };

@@ -1,7 +1,8 @@
 <#
 .SYNOPSIS
   Profiles an OpenSearch index when OSD Dev Tools is not available: field structure,
-  how full each field is, number and date ranges, text lengths and common values.
+  how full each field is, number and date ranges, text lengths, common values, and a few
+  example objects of each type - anonymised on the server, so real values are not exposed.
 
 .DESCRIPTION
   PowerShell equivalent of the OSD Vega harness Dev Tools profile (tools/devtools-profile.txt).
@@ -10,6 +11,14 @@
 
   Everything is saved to one text file. Paste that file into the chat, or import it into a
   dashboard project with:  harness import-profile <index> --file <that file>
+
+  Anonymising (on by default) happens inside OpenSearch, before the answer is sent:
+    text     -> "<field> <n>"; the same real value always gets the same stand-in, so links
+                between objects (ids, relatedTo lists) still line up
+    numbers  -> scaled by a hidden factor per field (0.75-1.25); whole numbers -10..10 kept
+    kept     -> field names, dates, true/false, object type names, and fields with
+                -KeepEnumsUpTo distinct values or fewer (status, lifecycle, criticality...)
+  Use -KeepEnumsUpTo 0 to replace those too. -KeepRealValues switches anonymising off.
 
   Three ways to reach the data (-Mode):
     Direct   OpenSearch itself (-OpenSearchUrl), e.g. https://search-host:9200
@@ -35,8 +44,12 @@
   .\Get-OsdIndexProfile.ps1 -Index 'technology_index*' -DashboardsUrl 'https://osd.example.com' -Credential (Get-Credential)
 
 .EXAMPLE
-  # Straight to OpenSearch, structure only (no real values, no example documents).
-  .\Get-OsdIndexProfile.ps1 -Index 'technology_index*' -OpenSearchUrl 'https://search.example.com:9200' -Credential (Get-Credential) -MaxValues 0 -Samples 0
+  # Straight to OpenSearch; the object type is held in a field called "objectType".
+  .\Get-OsdIndexProfile.ps1 -Index 'technology_index*' -OpenSearchUrl 'https://search.example.com:9200' -Credential (Get-Credential) -TypeField 'objectType'
+
+.EXAMPLE
+  # Strictest: structure only - no values, no example objects, every field anonymised.
+  .\Get-OsdIndexProfile.ps1 -Index 'dashboard-24-24' -DashboardsUrl 'https://osd.example.com' -Credential (Get-Credential) -MaxValues 0 -Samples 0 -KeepEnumsUpTo 0
 
 .EXAMPLE
   # If Windows blocks the script: allow it for this window only.
@@ -54,6 +67,9 @@ param(
   [int]$MaxValues = 25,
   [int]$SampleSize = 2000,
   [int]$Samples = 3,
+  [string]$TypeField = '',
+  [int]$KeepEnumsUpTo = 6,
+  [switch]$KeepRealValues,
   [string]$OutFile,
   [switch]$SkipCertificateCheck,
   [switch]$ProxyUseDefaultCredentials
@@ -85,15 +101,18 @@ public class OsdHarnessTrustAll : ICertificatePolicy {
 # ---- The requests (identical to the Dev Tools version) ---------------------------------------
 
 $ProfileTemplate = @'
-{"size":0,"track_total_hits":true,"query":{"function_score":{"query":{"match_all":{}},"random_score":{"seed":42,"field":"_seq_no"}}},"aggs":{"sample":{"sampler":{"shard_size":__SAMPLESIZE__},"aggs":{"profile":{"scripted_metric":{"params":{"maxValues":__MAXVALUES__},"init_script":"state.f = new HashMap(); state.n = 0;","map_script":"state.n = state.n + 1;\ndef queue = new ArrayList();\nqueue.add(['', params['_source']]);\nint i = 0;\nwhile (i < queue.size()) {\n  def item = queue.get(i);\n  i = i + 1;\n  String p = item[0];\n  def v = item[1];\n  if (v instanceof Map) {\n    for (def e : v.entrySet()) {\n      queue.add([p == '' ? e.getKey() : p + '.' + e.getKey(), e.getValue()]);\n    }\n    continue;\n  }\n  if (v instanceof List) {\n    for (def x : v) { queue.add([p + '[]', x]); }\n    continue;\n  }\n  def s = state.f.get(p);\n  if (s == null) {\n    s = new HashMap();\n    s.put('count', 0); s.put('nulls', 0); s.put('types', new HashMap()); s.put('values', new HashMap()); s.put('more', false);\n    state.f.put(p, s);\n  }\n  s.count = s.count + 1;\n  if (v == null) { s.nulls = s.nulls + 1; continue; }\n  String t = v instanceof String ? 'string' : (v instanceof Boolean ? 'boolean' : (v instanceof Number ? 'number' : 'other'));\n  s.types[t] = (s.types.containsKey(t) ? s.types[t] : 0) + 1;\n  if (v instanceof Number) {\n    double d = ((Number) v).doubleValue();\n    if (s.min == null || d < s.min) { s.min = d; }\n    if (s.max == null || d > s.max) { s.max = d; }\n  }\n  String str = v.toString();\n  int len = str.length();\n  if (s.minLen == null || len < s.minLen) { s.minLen = len; }\n  if (s.maxLen == null || len > s.maxLen) { s.maxLen = len; }\n  if (v instanceof String && len <= 40) {\n    if (s.first == null || str.compareTo(s.first) < 0) { s.first = str; }\n    if (s.last == null || str.compareTo(s.last) > 0) { s.last = str; }\n  }\n  if (params.maxValues > 0) {\n    if (len > 80) { str = str.substring(0, 80) + '...'; }\n    if (s.values.containsKey(str)) { s.values[str] = s.values[str] + 1; }\n    else if (s.values.size() < params.maxValues) { s.values[str] = 1; }\n    else { s.more = true; }\n  }\n}","combine_script":"return state;","reduce_script":"Map f = new TreeMap();\nlong n = 0;\nfor (def st : states) {\n  if (st == null) { continue; }\n  n = n + st.n;\n  for (def e : st.f.entrySet()) {\n    def k = e.getKey();\n    def s = e.getValue();\n    def t = f.get(k);\n    if (t == null) { f.put(k, s); continue; }\n    t.count = t.count + s.count;\n    t.nulls = t.nulls + s.nulls;\n    for (def te : s.types.entrySet()) {\n      t.types[te.getKey()] = (t.types.containsKey(te.getKey()) ? t.types[te.getKey()] : 0) + te.getValue();\n    }\n    if (s.min != null && (t.min == null || s.min < t.min)) { t.min = s.min; }\n    if (s.max != null && (t.max == null || s.max > t.max)) { t.max = s.max; }\n    if (s.minLen != null && (t.minLen == null || s.minLen < t.minLen)) { t.minLen = s.minLen; }\n    if (s.maxLen != null && (t.maxLen == null || s.maxLen > t.maxLen)) { t.maxLen = s.maxLen; }\n    if (s.first != null && (t.first == null || s.first.compareTo(t.first) < 0)) { t.first = s.first; }\n    if (s.last != null && (t.last == null || s.last.compareTo(t.last) > 0)) { t.last = s.last; }\n    for (def ve : s.values.entrySet()) {\n      if (t.values.containsKey(ve.getKey())) { t.values[ve.getKey()] = t.values[ve.getKey()] + ve.getValue(); }\n      else if (t.values.size() < params.maxValues) { t.values[ve.getKey()] = ve.getValue(); }\n      else { t.more = true; }\n    }\n    if (s.more) { t.more = true; }\n  }\n}\nreturn ['docsProfiled': n, 'fields': f];"}}}}}}
+{"size":0,"track_total_hits":true,"query":{"function_score":{"query":{"match_all":{}},"random_score":{"seed":42,"field":"_seq_no"}}},"aggs":{"sample":{"sampler":{"shard_size":__SAMPLESIZE__},"aggs":{"profile":{"scripted_metric":{"params":__PARAMS__,"init_script":"state.f = new HashMap(); state.s = new HashMap(); state.n = 0;","map_script":"state.n = state.n + 1;\ndef src = params['_source'];\ndef queue = new ArrayList();\nqueue.add(['', src]);\nint i = 0;\nwhile (i < queue.size()) {\n  def item = queue.get(i);\n  i = i + 1;\n  String p = item[0];\n  def v = item[1];\n  if (v instanceof Map) {\n    for (def e : v.entrySet()) {\n      queue.add([p == '' ? e.getKey() : p + '.' + e.getKey(), e.getValue()]);\n    }\n    continue;\n  }\n  if (v instanceof List) {\n    for (def x : v) { queue.add([p + '[]', x]); }\n    continue;\n  }\n  def s = state.f.get(p);\n  if (s == null) {\n    s = new HashMap();\n    s.put('count', 0); s.put('nulls', 0); s.put('types', new HashMap()); s.put('values', new HashMap()); s.put('more', false);\n    state.f.put(p, s);\n  }\n  s.count = s.count + 1;\n  if (v == null) { s.nulls = s.nulls + 1; continue; }\n  String t = v instanceof String ? 'string' : (v instanceof Boolean ? 'boolean' : (v instanceof Number ? 'number' : 'other'));\n  s.types[t] = (s.types.containsKey(t) ? s.types[t] : 0) + 1;\n  if (v instanceof Number) {\n    double d = ((Number) v).doubleValue();\n    if (s.min == null || d < s.min) { s.min = d; }\n    if (s.max == null || d > s.max) { s.max = d; }\n  }\n  String str = v.toString();\n  int len = str.length();\n  if (s.minLen == null || len < s.minLen) { s.minLen = len; }\n  if (s.maxLen == null || len > s.maxLen) { s.maxLen = len; }\n  if (v instanceof String && len <= 40) {\n    if (s.first == null || str.compareTo(s.first) < 0) { s.first = str; }\n    if (s.last == null || str.compareTo(s.last) > 0) { s.last = str; }\n  }\n  if (params.maxValues > 0) {\n    if (len > 80) { str = str.substring(0, 80) + '...'; }\n    if (s.values.containsKey(str)) { s.values[str] = s.values[str] + 1; }\n    else if (s.values.size() < params.maxValues) { s.values[str] = 1; }\n    else { s.more = true; }\n  }\n}\nif (params.samplesPerType > 0 && src instanceof Map) {\n  List cands = new ArrayList();\n  if (params.typeField != '') { cands.add(params.typeField); }\n  else {\n    for (def k : src.keySet()) {\n      String lk = k.toString().toLowerCase();\n      if (lk.endsWith('type') || lk.endsWith('class') || lk.endsWith('kind') || lk == 'category') { cands.add(k.toString()); }\n    }\n  }\n  cands.add('(all)');\n  for (def c : cands) {\n    def tv = '(all)';\n    if (c != '(all)') {\n      tv = src;\n      for (def part : c.splitOnToken('.')) { tv = tv instanceof Map ? tv.get(part) : null; }\n    }\n    if (tv == null || !(tv instanceof String) || tv.length() > 80) { continue; }\n    def byField = state.s.get(c);\n    if (byField == null) { byField = new HashMap(); state.s.put(c, byField); }\n    def bucket = byField.get(tv);\n    if (bucket == null) {\n      if (byField.size() >= 60) { continue; }\n      bucket = ['n': 0, 'docs': new ArrayList()];\n      byField.put(tv, bucket);\n    }\n    bucket.n = bucket.n + 1;\n    if (bucket.docs.size() < params.samplesPerType) { bucket.docs.add(src); }\n  }\n}","combine_script":"return state;","reduce_script":"boolean isDateLike(String s) {\n  if (s.length() < 10) { return false; }\n  for (int i = 0; i < 10; i++) {\n    char ch = s.charAt(i);\n    if (i == 4 || i == 7) { if (ch != (char) '-') { return false; } }\n    else if (!Character.isDigit(ch)) { return false; }\n  }\n  return true;\n}\n\ndouble factor(String p, int seed) {\n  return 0.75 + Math.floorMod(p.hashCode() * 31 + seed, 501) / 1000.0;\n}\n\ndef anon(def v, String p, Map ctx) {\n  if (v == null || v instanceof Boolean) { return v; }\n  if (v instanceof Map) {\n    Map m = new TreeMap();\n    for (def e : v.entrySet()) {\n      String k = e.getKey().toString();\n      m.put(k, anon(e.getValue(), p == '' ? k : p + '.' + k, ctx));\n    }\n    return m;\n  }\n  if (v instanceof List) {\n    List l = new ArrayList();\n    for (def x : v) { l.add(anon(x, p + '[]', ctx)); }\n    return l;\n  }\n  Set enums = ctx.get('enums');\n  if (enums.contains(p)) { return v; }\n  if (v instanceof Number) {\n    double f = factor(p, (int) ctx.get('seed'));\n    if (v instanceof Integer || v instanceof Long || v instanceof Short || v instanceof Byte) {\n      long x = ((Number) v).longValue();\n      if (Math.abs(x) <= 10) { return x; }\n      return Math.round(x * f);\n    }\n    return Math.round(((Number) v).doubleValue() * f * 100.0) / 100.0;\n  }\n  String s = v.toString();\n  if (s.length() == 0 || isDateLike(s)) { return s; }\n  Map dict = ctx.get('dict');\n  if (dict.containsKey(s)) { return dict.get(s); }\n  String label = p.replace('[]', '');\n  int dot = label.lastIndexOf('.');\n  if (dot >= 0) { label = label.substring(dot + 1); }\n  Map counters = ctx.get('counters');\n  int n = counters.containsKey(label) ? (int) counters.get(label) + 1 : 1;\n  counters.put(label, n);\n  String out = label + ' ' + n;\n  if (s.length() > 60) { out = out + ' (' + s.length() + ' chars)'; }\n  dict.put(s, out);\n  return out;\n}\n\nMap f = new TreeMap();\nMap sm = new HashMap();\nlong n = 0;\nint K = params.samplesPerType;\nfor (def st : states) {\n  if (st == null) { continue; }\n  n = n + st.n;\n  for (def e : st.f.entrySet()) {\n    def k = e.getKey();\n    def s = e.getValue();\n    def t = f.get(k);\n    if (t == null) { f.put(k, s); continue; }\n    t.count = t.count + s.count;\n    t.nulls = t.nulls + s.nulls;\n    for (def te : s.types.entrySet()) {\n      t.types[te.getKey()] = (t.types.containsKey(te.getKey()) ? t.types[te.getKey()] : 0) + te.getValue();\n    }\n    if (s.min != null && (t.min == null || s.min < t.min)) { t.min = s.min; }\n    if (s.max != null && (t.max == null || s.max > t.max)) { t.max = s.max; }\n    if (s.minLen != null && (t.minLen == null || s.minLen < t.minLen)) { t.minLen = s.minLen; }\n    if (s.maxLen != null && (t.maxLen == null || s.maxLen > t.maxLen)) { t.maxLen = s.maxLen; }\n    if (s.first != null && (t.first == null || s.first.compareTo(t.first) < 0)) { t.first = s.first; }\n    if (s.last != null && (t.last == null || s.last.compareTo(t.last) > 0)) { t.last = s.last; }\n    for (def ve : s.values.entrySet()) {\n      if (t.values.containsKey(ve.getKey())) { t.values[ve.getKey()] = t.values[ve.getKey()] + ve.getValue(); }\n      else if (t.values.size() < params.maxValues) { t.values[ve.getKey()] = ve.getValue(); }\n      else { t.more = true; }\n    }\n    if (s.more) { t.more = true; }\n  }\n  if (st.s != null) {\n    for (def ce : st.s.entrySet()) {\n      def byField = sm.get(ce.getKey());\n      if (byField == null) { byField = new TreeMap(); sm.put(ce.getKey(), byField); }\n      for (def te : ce.getValue().entrySet()) {\n        def b = byField.get(te.getKey());\n        if (b == null) {\n          if (byField.size() >= 60) { continue; }\n          b = ['n': 0, 'docs': new ArrayList()];\n          byField.put(te.getKey(), b);\n        }\n        b.n = b.n + te.getValue().n;\n        for (def d : te.getValue().docs) { if (b.docs.size() < K) { b.docs.add(d); } }\n      }\n    }\n  }\n}\n\nString chosen = params.typeField;\nif (chosen == '') {\n  chosen = '(all)';\n  long best = -1;\n  for (def ce : sm.entrySet()) {\n    if (ce.getKey() == '(all)') { continue; }\n    int distinct = ce.getValue().size();\n    long cover = 0;\n    for (def b : ce.getValue().values()) { cover = cover + b.n; }\n    if (distinct >= 2 && distinct < 60 && cover > best) { best = cover; chosen = ce.getKey(); }\n  }\n}\ndef groups = sm.containsKey(chosen) ? sm.get(chosen) : new TreeMap();\n\nSet enums = new HashSet();\nfor (def e : f.entrySet()) {\n  def s = e.getValue();\n  if (s.values != null && !s.more && s.values.size() > 0 && s.values.size() <= params.keepEnumsUpTo) { enums.add(e.getKey()); }\n}\nif (chosen != '(all)') { enums.add(chosen); }\nMap ctx = ['enums': enums, 'dict': new HashMap(), 'counters': new HashMap(), 'seed': params.seed];\n\nMap samples = new TreeMap();\nMap typeCounts = new TreeMap();\nfor (def ge : groups.entrySet()) {\n  typeCounts.put(ge.getKey(), ge.getValue().n);\n  List docs = new ArrayList();\n  for (def d : ge.getValue().docs) { docs.add(params.anonymise ? anon(d, '', ctx) : d); }\n  samples.put(ge.getKey(), docs);\n}\n\nif (params.anonymise) {\n  for (def e : f.entrySet()) {\n    String p = e.getKey();\n    def s = e.getValue();\n    if (enums.contains(p)) { s.anonymised = false; continue; }\n    s.anonymised = true;\n    if (s.types.containsKey('number')) {\n      boolean small = s.min != null && s.max != null && Math.abs(s.min) <= 10 && Math.abs(s.max) <= 10;\n      if (!small) {\n        double fct = factor(p, (int) params.seed);\n        if (s.min != null) { s.min = Math.round(s.min * fct * 100.0) / 100.0; }\n        if (s.max != null) { s.max = Math.round(s.max * fct * 100.0) / 100.0; }\n      }\n      s.values = new HashMap();\n      s.more = true;\n    } else {\n      Map nv = new TreeMap();\n      for (def ve : s.values.entrySet()) { nv.put(anon(ve.getKey(), p, ctx), ve.getValue()); }\n      s.values = nv;\n      if (s.first != null) { s.first = anon(s.first, p, ctx); }\n      if (s.last != null) { s.last = anon(s.last, p, ctx); }\n    }\n  }\n}\nreturn ['docsProfiled': n, 'anonymised': params.anonymise, 'typeField': chosen, 'typeCounts': typeCounts, 'samples': samples, 'fields': f];"}}}}}}
 '@
 
-$SamplesTemplate = @'
-{"size":__SAMPLES__,"query":{"function_score":{"query":{"match_all":{}},"random_score":{"seed":7,"field":"_seq_no"}}}}
-'@
-
-$ProfileBody = $ProfileTemplate.Trim().Replace('__MAXVALUES__', [string]$MaxValues).Replace('__SAMPLESIZE__', [string]$SampleSize)
-$SamplesBody = $SamplesTemplate.Trim().Replace('__SAMPLES__', [string]$Samples)
+$ProfileParams = [ordered]@{
+  maxValues      = $MaxValues
+  samplesPerType = $Samples
+  typeField      = $TypeField
+  anonymise      = (-not $KeepRealValues.IsPresent)
+  keepEnumsUpTo  = $KeepEnumsUpTo
+  seed           = 1
+} | ConvertTo-Json -Compress
+$ProfileBody = $ProfileTemplate.Trim().Replace('__PARAMS__', $ProfileParams).Replace('__SAMPLESIZE__', [string]$SampleSize)
 
 # ---- Talking to the server ---------------------------------------------------------------------
 
@@ -169,7 +188,7 @@ $out.Add('# OSD Vega harness - index profile')
 $out.Add("# index: $Index")
 $out.Add("# route: $route")
 $out.Add("# taken: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')")
-$out.Add("# maxValues: $MaxValues, sampleSize: $SampleSize, samples: $Samples")
+$out.Add("# maxValues: $MaxValues, sampleSize: $SampleSize, samplesPerType: $Samples, typeField: '$TypeField', keepEnumsUpTo: $KeepEnumsUpTo, anonymised: $(-not $KeepRealValues.IsPresent)")
 $out.Add('')
 
 function Add-Step([string]$Title, [scriptblock]$Action) {
@@ -189,21 +208,18 @@ switch ($route) {
   'Direct' {
     Add-Step '1. Which indices match, and how big they are' { Send-Direct 'GET' $catPath $null }
     Add-Step '2. Field definitions' { Send-Direct 'GET' ($IndexInPath + '/_mapping') $null }
-    Add-Step '3. Field-by-field profile' { Send-Direct 'POST' ($IndexInPath + '/_search') $ProfileBody }
-    if ($Samples -gt 0) { Add-Step "4. $Samples example documents" { Send-Direct 'POST' ($IndexInPath + '/_search') $SamplesBody } }
+    Add-Step '3. Field-by-field profile and example objects' { Send-Direct 'POST' ($IndexInPath + '/_search') $ProfileBody }
   }
   'Console' {
     Add-Step '1. Which indices match, and how big they are' { Send-Console 'GET' $catPath $null }
     Add-Step '2. Field definitions' { Send-Console 'GET' ($IndexInPath + '/_mapping') $null }
-    Add-Step '3. Field-by-field profile' { Send-Console 'POST' ($IndexInPath + '/_search') $ProfileBody }
-    if ($Samples -gt 0) { Add-Step "4. $Samples example documents" { Send-Console 'POST' ($IndexInPath + '/_search') $SamplesBody } }
+    Add-Step '3. Field-by-field profile and example objects' { Send-Console 'POST' ($IndexInPath + '/_search') $ProfileBody }
   }
   'Search' {
     Add-Step '2. Field definitions (from the index pattern service)' {
       Invoke-Harness 'GET' ($OsdUrl + '/api/index_patterns/_fields_for_wildcard?pattern=' + [uri]::EscapeDataString($Index) + '&meta_fields=_source&meta_fields=_id') $null
     }
-    Add-Step '3. Field-by-field profile' { Send-Search $ProfileBody }
-    if ($Samples -gt 0) { Add-Step "4. $Samples example documents" { Send-Search $SamplesBody } }
+    Add-Step '3. Field-by-field profile and example objects' { Send-Search $ProfileBody }
   }
 }
 
@@ -225,7 +241,11 @@ if ($docs.Success) {
   Write-Host 'No profile in the results - see the FAILED lines in the file.' -ForegroundColor Red
 }
 Write-Host "Saved to $OutFile" -ForegroundColor Cyan
-if ($MaxValues -gt 0 -or $Samples -gt 0) {
-  Write-Host 'The file contains real values from the index. Check it before sharing.' -ForegroundColor Yellow
+$types = [regex]::Match($text, '"typeField"\s*:\s*"([^"]*)"')
+if ($types.Success) { Write-Host ("Example objects grouped by: {0}" -f $types.Groups[1].Value) -ForegroundColor Green }
+if ($KeepRealValues) {
+  Write-Host 'WARNING: anonymising was switched off - the file contains REAL values from the index.' -ForegroundColor Red
+} else {
+  Write-Host 'Values were anonymised on the server. Field names and type names are real - check them before sharing.' -ForegroundColor Yellow
 }
 if ($failed -gt 0 -and -not $docs.Success) { exit 1 }

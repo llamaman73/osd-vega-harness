@@ -201,8 +201,10 @@ technology_index_v1 green 1200 2mb
   assert.deepEqual(v.cost, { min: 10.5, max: 990.25, integer: false, nullRate: 0.1 });
   assert.equal(v.eos.from, '2024-01-01T00:00:00Z');
   assert.deepEqual(v.tags, ['a', 'b']);
-  const text = devtoolsProfile('x*', { maxValues: 0, samples: 0 });
-  assert.ok(text.includes('GET x*/_mapping') && text.includes('"maxValues": 0') && !text.includes('example documents'));
+  const text = devtoolsProfile('x*', { maxValues: 0, samplesPerType: 0, typeField: 'objectType' });
+  assert.ok(text.includes('GET x*/_mapping') && text.includes('"maxValues": 0') && text.includes('"samplesPerType": 0'));
+  assert.ok(text.includes('"typeField": "objectType"') && text.includes('"anonymise": true') && text.includes('"keepEnumsUpTo": 6'));
+  assert.ok(devtoolsProfile('x*', { anonymise: false }).includes('"anonymise": false'));
   assert.ok(text.includes('"map_script": """'));
 });
 

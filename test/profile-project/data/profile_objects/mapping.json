@@ -1,0 +1,54 @@
+{
+  "mappings": {
+    "properties": {
+      "id": {
+        "type": "keyword"
+      },
+      "objectType": {
+        "type": "keyword"
+      },
+      "name": {
+        "type": "text",
+        "fields": {
+          "keyword": {
+            "type": "keyword"
+          }
+        }
+      },
+      "lifecycle": {
+        "type": "keyword"
+      },
+      "level": {
+        "type": "integer"
+      },
+      "users": {
+        "type": "integer"
+      },
+      "cost": {
+        "type": "double"
+      },
+      "owner": {
+        "properties": {
+          "team": {
+            "type": "keyword"
+          },
+          "email": {
+            "type": "keyword"
+          }
+        }
+      },
+      "endOfSupport": {
+        "type": "date"
+      },
+      "description": {
+        "type": "text"
+      },
+      "tags": {
+        "type": "keyword"
+      },
+      "relatedTo": {
+        "type": "keyword"
+      }
+    }
+  }
+}

@@ -5,11 +5,9 @@
 const { profileBody } = require('./profile');
 
 function templates() {
-  const body = profileBody({ maxValues: '__MAXVALUES__', sampleSize: '__SAMPLESIZE__' });
-  const profile = JSON.stringify(body).replace('"__MAXVALUES__"', '__MAXVALUES__').replace('"__SAMPLESIZE__"', '__SAMPLESIZE__');
-  const samples = JSON.stringify({ size: '__SAMPLES__', query: { function_score: { query: { match_all: {} }, random_score: { seed: 7, field: '_seq_no' } } } })
-    .replace('"__SAMPLES__"', '__SAMPLES__');
-  return { profile, samples };
+  const body = profileBody({ sampleSize: '__SAMPLESIZE__', paramsPlaceholder: '__PARAMS__' });
+  const profile = JSON.stringify(body).replace('"__PARAMS__"', '__PARAMS__').replace('"__SAMPLESIZE__"', '__SAMPLESIZE__');
+  return { profile };
 }
 
 function buildPowerShell() {
@@ -17,7 +15,8 @@ function buildPowerShell() {
   return `<#
 .SYNOPSIS
   Profiles an OpenSearch index when OSD Dev Tools is not available: field structure,
-  how full each field is, number and date ranges, text lengths and common values.
+  how full each field is, number and date ranges, text lengths, common values, and a few
+  example objects of each type - anonymised on the server, so real values are not exposed.
 
 .DESCRIPTION
   PowerShell equivalent of the OSD Vega harness Dev Tools profile (tools/devtools-profile.txt).
@@ -26,6 +25,14 @@ function buildPowerShell() {
 
   Everything is saved to one text file. Paste that file into the chat, or import it into a
   dashboard project with:  harness import-profile <index> --file <that file>
+
+  Anonymising (on by default) happens inside OpenSearch, before the answer is sent:
+    text     -> "<field> <n>"; the same real value always gets the same stand-in, so links
+                between objects (ids, relatedTo lists) still line up
+    numbers  -> scaled by a hidden factor per field (0.75-1.25); whole numbers -10..10 kept
+    kept     -> field names, dates, true/false, object type names, and fields with
+                -KeepEnumsUpTo distinct values or fewer (status, lifecycle, criticality...)
+  Use -KeepEnumsUpTo 0 to replace those too. -KeepRealValues switches anonymising off.
 
   Three ways to reach the data (-Mode):
     Direct   OpenSearch itself (-OpenSearchUrl), e.g. https://search-host:9200
@@ -51,8 +58,12 @@ function buildPowerShell() {
   .\\Get-OsdIndexProfile.ps1 -Index 'technology_index*' -DashboardsUrl 'https://osd.example.com' -Credential (Get-Credential)
 
 .EXAMPLE
-  # Straight to OpenSearch, structure only (no real values, no example documents).
-  .\\Get-OsdIndexProfile.ps1 -Index 'technology_index*' -OpenSearchUrl 'https://search.example.com:9200' -Credential (Get-Credential) -MaxValues 0 -Samples 0
+  # Straight to OpenSearch; the object type is held in a field called "objectType".
+  .\\Get-OsdIndexProfile.ps1 -Index 'technology_index*' -OpenSearchUrl 'https://search.example.com:9200' -Credential (Get-Credential) -TypeField 'objectType'
+
+.EXAMPLE
+  # Strictest: structure only - no values, no example objects, every field anonymised.
+  .\\Get-OsdIndexProfile.ps1 -Index 'dashboard-24-24' -DashboardsUrl 'https://osd.example.com' -Credential (Get-Credential) -MaxValues 0 -Samples 0 -KeepEnumsUpTo 0
 
 .EXAMPLE
   # If Windows blocks the script: allow it for this window only.
@@ -70,6 +81,9 @@ param(
   [int]$MaxValues = 25,
   [int]$SampleSize = 2000,
   [int]$Samples = 3,
+  [string]$TypeField = '',
+  [int]$KeepEnumsUpTo = 6,
+  [switch]$KeepRealValues,
   [string]$OutFile,
   [switch]$SkipCertificateCheck,
   [switch]$ProxyUseDefaultCredentials
@@ -104,12 +118,15 @@ $ProfileTemplate = @'
 ${t.profile}
 '@
 
-$SamplesTemplate = @'
-${t.samples}
-'@
-
-$ProfileBody = $ProfileTemplate.Trim().Replace('__MAXVALUES__', [string]$MaxValues).Replace('__SAMPLESIZE__', [string]$SampleSize)
-$SamplesBody = $SamplesTemplate.Trim().Replace('__SAMPLES__', [string]$Samples)
+$ProfileParams = [ordered]@{
+  maxValues      = $MaxValues
+  samplesPerType = $Samples
+  typeField      = $TypeField
+  anonymise      = (-not $KeepRealValues.IsPresent)
+  keepEnumsUpTo  = $KeepEnumsUpTo
+  seed           = 1
+} | ConvertTo-Json -Compress
+$ProfileBody = $ProfileTemplate.Trim().Replace('__PARAMS__', $ProfileParams).Replace('__SAMPLESIZE__', [string]$SampleSize)
 
 # ---- Talking to the server ---------------------------------------------------------------------
 
@@ -185,7 +202,7 @@ $out.Add('# OSD Vega harness - index profile')
 $out.Add("# index: $Index")
 $out.Add("# route: $route")
 $out.Add("# taken: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')")
-$out.Add("# maxValues: $MaxValues, sampleSize: $SampleSize, samples: $Samples")
+$out.Add("# maxValues: $MaxValues, sampleSize: $SampleSize, samplesPerType: $Samples, typeField: '$TypeField', keepEnumsUpTo: $KeepEnumsUpTo, anonymised: $(-not $KeepRealValues.IsPresent)")
 $out.Add('')
 
 function Add-Step([string]$Title, [scriptblock]$Action) {
@@ -205,21 +222,18 @@ switch ($route) {
   'Direct' {
     Add-Step '1. Which indices match, and how big they are' { Send-Direct 'GET' $catPath $null }
     Add-Step '2. Field definitions' { Send-Direct 'GET' ($IndexInPath + '/_mapping') $null }
-    Add-Step '3. Field-by-field profile' { Send-Direct 'POST' ($IndexInPath + '/_search') $ProfileBody }
-    if ($Samples -gt 0) { Add-Step "4. $Samples example documents" { Send-Direct 'POST' ($IndexInPath + '/_search') $SamplesBody } }
+    Add-Step '3. Field-by-field profile and example objects' { Send-Direct 'POST' ($IndexInPath + '/_search') $ProfileBody }
   }
   'Console' {
     Add-Step '1. Which indices match, and how big they are' { Send-Console 'GET' $catPath $null }
     Add-Step '2. Field definitions' { Send-Console 'GET' ($IndexInPath + '/_mapping') $null }
-    Add-Step '3. Field-by-field profile' { Send-Console 'POST' ($IndexInPath + '/_search') $ProfileBody }
-    if ($Samples -gt 0) { Add-Step "4. $Samples example documents" { Send-Console 'POST' ($IndexInPath + '/_search') $SamplesBody } }
+    Add-Step '3. Field-by-field profile and example objects' { Send-Console 'POST' ($IndexInPath + '/_search') $ProfileBody }
   }
   'Search' {
     Add-Step '2. Field definitions (from the index pattern service)' {
       Invoke-Harness 'GET' ($OsdUrl + '/api/index_patterns/_fields_for_wildcard?pattern=' + [uri]::EscapeDataString($Index) + '&meta_fields=_source&meta_fields=_id') $null
     }
-    Add-Step '3. Field-by-field profile' { Send-Search $ProfileBody }
-    if ($Samples -gt 0) { Add-Step "4. $Samples example documents" { Send-Search $SamplesBody } }
+    Add-Step '3. Field-by-field profile and example objects' { Send-Search $ProfileBody }
   }
 }
 
@@ -241,8 +255,12 @@ if ($docs.Success) {
   Write-Host 'No profile in the results - see the FAILED lines in the file.' -ForegroundColor Red
 }
 Write-Host "Saved to $OutFile" -ForegroundColor Cyan
-if ($MaxValues -gt 0 -or $Samples -gt 0) {
-  Write-Host 'The file contains real values from the index. Check it before sharing.' -ForegroundColor Yellow
+$types = [regex]::Match($text, '"typeField"\\s*:\\s*"([^"]*)"')
+if ($types.Success) { Write-Host ("Example objects grouped by: {0}" -f $types.Groups[1].Value) -ForegroundColor Green }
+if ($KeepRealValues) {
+  Write-Host 'WARNING: anonymising was switched off - the file contains REAL values from the index.' -ForegroundColor Red
+} else {
+  Write-Host 'Values were anonymised on the server. Field names and type names are real - check them before sharing.' -ForegroundColor Yellow
 }
 if ($failed -gt 0 -and -not $docs.Success) { exit 1 }
 `;
