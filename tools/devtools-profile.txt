@@ -147,13 +147,15 @@ boolean isDateLike(String s) {
   for (int i = 0; i < 10; i++) {
     char ch = s.charAt(i);
     if (i == 4 || i == 7) { if (ch != (char) '-') { return false; } }
-    else if (!Character.isDigit(ch)) { return false; }
+    else if (ch < (char) '0' || ch > (char) '9') { return false; }
   }
   return true;
 }
 
 double factor(String p, int seed) {
-  return 0.75 + Math.floorMod(p.hashCode() * 31 + seed, 501) / 1000.0;
+  int h = (p.hashCode() * 31 + seed) % 501;
+  if (h < 0) { h = h + 501; }
+  return 0.75 + h / 1000.0;
 }
 
 def anon(def v, String p, Map ctx) {
