@@ -37,8 +37,8 @@ jobs:
     outputs:
       versions: ${{ steps.matrix.outputs.versions }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
           repository: ${{ inputs.harness-repo }}
           ref: ${{ inputs.harness-ref }}
@@ -78,8 +78,8 @@ jobs:
       matrix:
         version: ${{ fromJSON(needs.check.outputs.versions) }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
           repository: ${{ inputs.harness-repo }}
           ref: ${{ inputs.harness-ref }}
