@@ -16,10 +16,28 @@ async function os(method, urlPath, body, { ndjson = false, okStatuses = [] } = {
   const text = await res.text();
   let json; try { json = JSON.parse(text); } catch (e) { json = text; }
   if (!res.ok && !okStatuses.includes(res.status)) {
-    const reason = (json && json.error && (json.error.reason || json.error.type)) || text.slice(0, 300);
-    throw new Error(`${method} ${urlPath} failed (${res.status}): ${reason}`);
+    throw new Error(`${method} ${urlPath} failed (${res.status}): ${explainError(json, text)}`);
   }
   return json;
+}
+
+// Digs the useful part out of an OpenSearch error: the deepest reason, and for script
+// errors the offending script line and position.
+function explainError(json, text) {
+  if (!json || !json.error || typeof json.error !== 'object') return String(text).slice(0, 500);
+  const parts = [];
+  const seen = new Set();
+  (function walk(e) {
+    if (!e || typeof e !== 'object' || seen.has(e)) return;
+    seen.add(e);
+    if (e.reason && !parts.includes(e.reason)) parts.push(e.reason);
+    if (Array.isArray(e.script_stack)) parts.push(`script: ${e.script_stack.join(' | ')}`);
+    if (e.position && e.position.offset != null) parts.push(`at script character ${e.position.offset}`);
+    (e.root_cause || []).forEach(walk);
+    (e.failed_shards || []).forEach((f) => walk(f.reason));
+    walk(e.caused_by);
+  })(json.error);
+  return parts.join(' / ') || json.error.type;
 }
 
 // ---------- loading data ----------------------------------------------------------------------

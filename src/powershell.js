@@ -151,9 +151,12 @@ function Invoke-Harness([string]$Method, [string]$Url, [string]$Body) {
     $detail = ''
     if ($_.ErrorDetails -and $_.ErrorDetails.Message) { $detail = $_.ErrorDetails.Message }
     elseif ($_.Exception.Response) {
-      try { $detail = (New-Object IO.StreamReader($_.Exception.Response.GetResponseStream())).ReadToEnd() } catch { }
+      try {
+        if ($_.Exception.Response.Content) { $detail = $_.Exception.Response.Content.ReadAsStringAsync().Result }
+        else { $detail = (New-Object IO.StreamReader($_.Exception.Response.GetResponseStream())).ReadToEnd() }
+      } catch { }
     }
-    if ($detail.Length -gt 400) { $detail = $detail.Substring(0, 400) + '...' }
+    if ($detail.Length -gt 3000) { $detail = $detail.Substring(0, 3000) + '...' }
     throw ("{0} {1} failed: {2} {3}" -f $Method, $Url, $_.Exception.Message, $detail)
   }
   # Kept as text: a profile can contain keys differing only in case, which
