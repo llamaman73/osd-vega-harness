@@ -83,7 +83,7 @@ jobs:
       - name: Anonymised profile with example objects per type (Dev Tools request)
         run: |
           node src/cli.js profile profile_objects --print > devtools-anon.txt
-          node test/ci-check-anonymous.js devtools-anon.txt devtools
+          node test/ci-check-anonymous.js devtools-anon.txt devtools --no-mapping
       - if: ${{ failure() }}
         run: node src/cli.js logs
 

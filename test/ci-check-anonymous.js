@@ -1,13 +1,14 @@
 'use strict';
 // Used by the self-test. Checks a profile of the fake-secret test index (test/profile-project):
 // structure is complete, example objects are grouped by type, and no real value got out.
-// Usage: node test/ci-check-anonymous.js <profile file> <label> [--expect-real]
+// Usage: node test/ci-check-anonymous.js <profile file> <label> [--expect-real] [--no-mapping]
 const fs = require('fs');
 const path = require('path');
 const { extractProfile } = require('../src/profile');
 
-const [file, label, flag] = process.argv.slice(2);
-const expectReal = flag === '--expect-real';
+const [file, label, ...flags] = process.argv.slice(2);
+const expectReal = flags.includes('--expect-real');
+const noMapping = flags.includes('--no-mapping');   // the bare profile request has no mapping step
 const problems = [];
 const check = (ok, msg) => { if (!ok) problems.push(msg); };
 
@@ -22,7 +23,7 @@ check(profile.docsProfiled === 45, `expected 45 documents, got ${profile.docsPro
 for (const f of ['id', 'objectType', 'name', 'lifecycle', 'level', 'users', 'cost', 'owner.team', 'owner.email', 'endOfSupport', 'description', 'tags[]', 'relatedTo[]']) {
   check(profile.fields[f], `missing field ${f}`);
 }
-check(!!mapping, 'no field definitions');
+if (!noMapping) check(!!mapping, 'no field definitions');
 
 // Example objects per type
 check(profile.typeField === 'objectType', `type field detected as "${profile.typeField}"`);
@@ -50,7 +51,9 @@ if (expectReal) {
   }
   for (const s of samples) {
     check(!realIds.has(s.id), `real id ${s.id} in a sample`);
-    check(/^id \d+$/.test(s.id), `id stand-in looks wrong: ${s.id}`);
+    // An id gets the label of the field it was first seen in: "relatedTo 2" means another
+    // object's relatedTo list pointed at this object first - i.e. the link was preserved.
+    check(/^(id|relatedTo) \d+$/.test(s.id), `id stand-in looks wrong: ${s.id}`);
     check(['Plan', 'Active', 'Retiring', 'Retired'].includes(s.lifecycle), `lifecycle (few values) should be kept: ${s.lifecycle}`);
     check(s.level >= 1 && s.level <= 5 && Number.isInteger(s.level), `small whole number should be kept: ${s.level}`);
     check(!realUsers.has(s.users) || s.users <= 10, `real user count ${s.users} in a sample`);
